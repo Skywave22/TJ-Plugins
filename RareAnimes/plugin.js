@@ -581,7 +581,8 @@
     function postLines(content) {
         var c = content.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '');
         var links = [];
-        c = c.replace(/<a\s[^>]*href="(https?:\/\/codedew\.com\/zipper\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, function (_, u, t) {
+        // Dec 2026: the link wrapper moved to the site's own domain (animetoonhindi.com/zipper/)
+        c = c.replace(/<a\s[^>]*href="(https?:\/\/(?:codedew\.com|(?:[a-z0-9-]+\.)?animetoonhindi\.com)\/zipper\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, function (_, u, t) {
             links.push({ url: decodeEntities(u), label: stripTags(t) });
             return ' \u0001' + (links.length - 1) + '\u0002 ';
         });
@@ -721,6 +722,24 @@
 
     // JuicyCodes: _juicycodes("…"+"…") -> base64 ('_'='+', '-'='/') of symbol chars; each symbol is a digit
     // (index in SYM), every 4 digits are one char code: (n % 1000) - salt, salt = last 3 chars - 100 each.
+    // Dec 2026: the player stopped hiding its setup in _juicycodes("..."+"...") and now writes
+    // window.juicyData = {data:{token,video,routes:{ping}}} — the video URL comes from that ping
+    // route (POST with an HMAC signature) instead. Returns a marker so wmqStream can use the
+    // juicyData flow when this is the format it got.
+    function juicyDataOf(html) {
+        var i = String(html).indexOf('window.juicyData');
+        if (i < 0) return null;
+        var a = String(html).indexOf('{', i);
+        if (a < 0) return null;
+        var depth = 0, end = -1;
+        for (var k = a; k < html.length; k++) {
+            var c = html.charAt(k);
+            if (c === '{') depth++;
+            else if (c === '}') { depth--; if (depth === 0) { end = k + 1; break; } }
+        }
+        if (end < 0) return null;
+        try { return JSON.parse(html.slice(a, end)); } catch (_) { return null; }
+    }
     function juicyConfig(html) {
         var m = String(html).match(/_juicycodes\(((?:\s*"[^"]*"\s*\+?)+)\)/);
         if (!m) return null;
@@ -765,6 +784,22 @@
         var xsrf = decodeURIComponent((jar.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/) || [])[1] || '');
         var cfg = juicyConfig(e.body);
         var file = cfg && cfg.sources && (cfg.sources.file || (cfg.sources[0] && cfg.sources[0].file));
+        if (!file) {
+            var jd = juicyDataOf(e.body);
+            if (jd && jd.data && jd.data.routes && jd.data.routes.ping) {
+                // signed ping: POST the player's own token to its route (cookie jar included)
+                var ping = origin + jd.data.routes.ping;
+                var pr = await withTimeout(http_post(ping, {
+                    'User-Agent': UA, 'Accept': 'application/json, text/plain, */*', 'Content-Type': 'application/json',
+                    'Origin': origin, 'Referer': emb, 'X-Requested-With': 'XMLHttpRequest',
+                    'X-XSRF-TOKEN': xsrf || ''
+                }, JSON.stringify({ token: jd.data.token, video: jd.data.video })), 12000);
+                var pj = null;
+                try { pj = JSON.parse(String((pr && pr.body) || '')); } catch (_) {}
+                file = pj && (pj.sources && (pj.sources.file || (pj.sources[0] && pj.sources[0].file)) || pj.file || pj.url || (pj.data && pj.data.file));
+                if (!file) throw new Error('WatchMultiQuality player needs a signed ping, which only its own browser player can make');
+            }
+        }
         if (!file) throw new Error('WatchMultiQuality source not found');
         // the player's own "dawn" ping (counts the view; harmless if refused)
         try {
@@ -777,7 +812,7 @@
                     JSON.stringify({ _token: jd.token, __type: 'dawn', pingID: randHex(32) })), 6000);
             }
         } catch (_) {}
-        var labels = cfg.sources.labels ? Object.keys(cfg.sources.labels).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return b - a; }).map(function (k) { return k + 'p'; }) : [];
+        var labels = cfg && cfg.sources && cfg.sources.labels ? Object.keys(cfg.sources.labels).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return b - a; }).map(function (k) { return k + 'p'; }) : [];
         return { url: file, origin: origin, title: String(cfg.title || ''), qualities: labels };
     }
 
