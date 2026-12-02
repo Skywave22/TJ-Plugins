@@ -267,7 +267,7 @@
         return __ngRequest('POST', url, headers, body).then(function (r) { if (typeof cb === 'function') cb(r); return r; });
     };
     // strong = the network itself refused the site (typical block); weak = only timeouts (may just be a slow/down site)
-    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed'; }
+    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed' && !/verify you are human/i.test(why); }
     function __ngExplain(name, res, t0) {
         if (!res || res.success !== false) return res;
         if (res.errorCode === 'NEEDS_UPDATE' || res.errorCode === 'CHECK_FAILED') return res;

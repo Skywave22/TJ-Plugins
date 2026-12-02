@@ -267,7 +267,7 @@
         return __ngRequest('POST', url, headers, body).then(function (r) { if (typeof cb === 'function') cb(r); return r; });
     };
     // strong = the network itself refused the site (typical block); weak = only timeouts (may just be a slow/down site)
-    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed'; }
+    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed' && !/verify you are human/i.test(why); }
     function __ngExplain(name, res, t0) {
         if (!res || res.success !== false) return res;
         var recent = __NG.fails.filter(function (f) { return f.t >= t0 && !__ngIsRelayHost(f.host); });
@@ -607,10 +607,144 @@
     }
 
 
+    // ── dyarlinks.net (Dec 2026): a mirror index. Its /go/<code> buttons 302 to the real
+    //    file host (gofile.io, send.cm, pixeldrain.com, buzzheavier.com, fpgo.xyz …).
+    //    Each host is resolved to a direct file URL below.
+    async function dyarlinksMirrors(pageUrl) {
+        const html = await getText(pageUrl, { "Referer": "https://dyarlinks.net/" });
+        const out = [];
+        (html.match(/data-go="(https:\/\/dyarlinks\.net\/go\/[A-Za-z0-9]+)"/g) || []).forEach(function (m) {
+            const u = (m.match(/data-go="([^"]+)"/) || [])[1];
+            if (u && out.indexOf(u) < 0) out.push(u);
+        });
+        return out;
+    }
+    async function followGo(goUrl) {
+        try {
+            const r = await withTimeout(http_get(goUrl, { "User-Agent": UA, "Referer": "https://dyarlinks.net/" }), 15000);
+            return String((r && (r.finalUrl || r.url)) || "");
+        } catch (e) { return ""; }
+    }
+    // gofile.io: /d/<id> -> the contents API needs a website token; a guest account
+    // (POST /accounts) hands one out, and the returned tree carries direct links
+    // (store*.gofile.io/download/web/<id>/<name>).
+    async function resolveGofile(pageUrl) {
+        const id = (String(pageUrl).match(/gofile\.io\/d\/([A-Za-z0-9]+)/) || [])[1];
+        if (!id) return [];
+        const out = [];
+        let tok = "";
+        try {
+            const r = await withTimeout(http_post("https://api.gofile.io/accounts", { "User-Agent": UA, "Content-Type": "application/json" }, "{}"), 15000);
+            const j = JSON.parse((r && r.body) || "{}");
+            tok = (j && j.data && j.data.token) || "";
+        } catch (e) {}
+        if (!tok) return [];
+        try {
+            const r = await withTimeout(http_get("https://api.gofile.io/contents/" + id + "?wt=" + encodeURIComponent(tok),
+                { "User-Agent": UA, "Authorization": "Bearer " + tok }), 20000);
+            const j = JSON.parse((r && r.body) || "{}");
+            const walk = function (o) {
+                if (!o || typeof o !== "object") return;
+                Object.keys(o).forEach(function (k) {
+                    const v = o[k];
+                    if (typeof v === "string") { if (/^https?:\/\//.test(v) && /gofile\.io\/download|\/download\/web\//i.test(v)) out.push(v); }
+                    else walk(v);
+                });
+            };
+            walk(j);
+        } catch (e) {}
+        return out;
+    }
+    // send.cm: /<code> -> the page's own form posts to /download with the file id
+    async function resolveSendcm(pageUrl) {
+        const code = (String(pageUrl).match(/send\.cm\/([A-Za-z0-9]+)/) || [])[1];
+        if (!code) return [];
+        try {
+            const r = await withTimeout(http_get("https://send.cm/" + code, { "User-Agent": UA }), 15000);
+            const html = (r && r.body) || "";
+            const srv = (html.match(/https:\/\/[a-z0-9-]*\.send\.cm\/[^"'\s<>]+/) || [])[0] || "";
+            const action = (html.match(/<form[^>]+action="([^"]+)"/i) || [])[1] || "/download";
+            const id = (html.match(/name="id"[^>]*value="([^"]+)"/i) || html.match(/\/file\/([A-Za-z0-9]+)/) || [])[1] || code;
+            const u = "https://send.cm" + action.replace(/^https?:\/\/[^\/]+/, "") + (action.indexOf("?") < 0 ? "?" : "&") + "id=" + encodeURIComponent(id) + "&json=true";
+            const r2 = await withTimeout(http_get(u, { "User-Agent": UA, "Referer": "https://send.cm/" + code }), 15000);
+            let j = {}; try { j = JSON.parse((r2 && r2.body) || "{}"); } catch (e) {}
+            const out = [];
+            if (j && typeof j.url === "string" && /^https?:\/\//.test(j.url)) out.push(j.url);
+            if (!out.length) (html.match(/https:\/\/[a-z0-9-]+\.send\.cm\/[^"'\s<>]*\?download[^"'\s<>]*/i) || []).forEach(function (x) { out.push(x.replace(/&amp;/g, "&")); });
+            return out;
+        } catch (e) { return []; }
+    }
+    // pixeldrain.com/u/<id> -> /api/file/<id>?download (no Range support, so never probed)
+    function resolvePixeldrain(pageUrl) {
+        const id = (String(pageUrl).match(/pixeldrain\.com\/u\/([A-Za-z0-9]+)/) || [])[1];
+        return id ? ["https://pixeldrain.com/api/file/" + id + "?download"] : [];
+    }
+    // buzzheavier.com/<id> -> the download button hits /<id>/download
+    async function resolveBuzzheavier(pageUrl) {
+        const id = (String(pageUrl).match(/buzzheavier\.com\/([A-Za-z0-9]+)/) || [])[1];
+        if (!id) return [];
+        try {
+            const r = await withTimeout(http_get("https://buzzheavier.com/" + id, { "User-Agent": UA }), 15000);
+            const html = (r && r.body) || "";
+            const out = [];
+            (html.match(/href="([^"]*\/download[^"]*)"/gi) || []).forEach(function (m) {
+                const u = (m.match(/href="([^"]+)"/) || [])[1].replace(/&amp;/g, "&");
+                if (out.indexOf(u) < 0) out.push(/^https?:/.test(u) ? u : "https://buzzheavier.com" + u);
+            });
+            if (!out.length) out.push("https://buzzheavier.com/" + id + "/download");
+            return out;
+        } catch (e) { return []; }
+    }
+    // fpgo.xyz/file/<id> is filepress: the direct link comes from its ?type=1 API
+    async function resolveFilepress(pageUrl) {
+        const id = (String(pageUrl).match(/\/file\/([A-Za-z0-9]+)/) || [])[1] || (String(pageUrl).match(/[?&]id=([A-Za-z0-9]+)/) || [])[1];
+        if (!id) return [];
+        const host = (String(pageUrl).match(/^https?:\/\/([^\/]+)/) || [])[1] || "fpgo.xyz";
+        try {
+            const r = await withTimeout(http_get("https://" + host + "/api/file/" + id + "?type=1", { "User-Agent": UA, "Referer": pageUrl }), 15000);
+            const j = JSON.parse((r && r.body) || "{}");
+            const u = j && (j.direct_link || j.directLink || (j.data && j.data.direct_link));
+            return u && /^https?:/.test(u) ? [u] : [];
+        } catch (e) { return []; }
+    }
+    async function resolveDyarlinks(pageUrl) {
+        const urls = [];
+        const mirrors = await dyarlinksMirrors(pageUrl);
+        const finals = await Promise.all(mirrors.slice(0, 5).map(followGo));
+        for (const f of finals) {
+            if (!f) continue;
+            let got = [];
+            if (/gofile\.io/.test(f)) got = await resolveGofile(f);
+            else if (/send\.cm/.test(f)) got = await resolveSendcm(f);
+            else if (/pixeldrain\.com/.test(f)) got = resolvePixeldrain(f);
+            else if (/buzzheavier\.com/.test(f)) got = await resolveBuzzheavier(f);
+            else if (/\/file\//.test(f)) got = await resolveFilepress(f);
+            else if (/\.(mp4|mkv|m4v)(\?|$)/i.test(f)) got = [f];
+            got.forEach(function (u) { u = String(u).replace(/&amp;/g, "&"); if (urls.indexOf(u) < 0) urls.push(u); });
+        }
+        return urls;
+    }
+
     async function resolveHost(url) {
         try {
             if (/hubcloud\./.test(url)) return { host: "HubCloud", urls: await resolveHubcloud(url), instant: [] };
             if (/gdflix\./.test(url))  return await resolveGdflix(url);
+            if (/dyarlinks\./.test(url)) return { host: "Dyarlinks", urls: await resolveDyarlinks(url), instant: [] };
+            if (/gofile\.io/.test(url)) return { host: "Gofile", urls: await resolveGofile(url), instant: [] };
+            if (/send\.(cm|now)/.test(url)) return { host: "Send", urls: await resolveSendcm(url.replace("send.now", "send.cm")), instant: [] };
+            if (/pixeldrain\.com/.test(url)) return { host: "PixelDrain", urls: resolvePixeldrain(url), instant: [] };
+            if (/buzzheavier\.com/.test(url)) return { host: "Buzzheavier", urls: await resolveBuzzheavier(url), instant: [] };
+            if (/gdmirrorbot\.nl/.test(url)) {
+                const gid = (String(url).match(/gdmirrorbot\.nl\/file\/([A-Za-z0-9_-]+)/) || [])[1];
+                return { host: "GDMirror", urls: gid ? ["https://gdmirrorbot.nl/download?id=" + gid] : [], instant: [] };
+            }
+            if (/drivehub\./.test(url)) {
+                // new3.drivehub.dad/file/<id> — a plain Google Drive wrapper page
+                const r = await withTimeout(http_get(url, { "User-Agent": UA, "Referer": SITE + "/" }), 15000);
+                const html = (r && r.body) || "";
+                const gid = (html.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"']*id=)([A-Za-z0-9_-]{20,})/) || [])[1];
+                return { host: "DriveHub", urls: gid ? ["https://drive.google.com/uc?export=download&id=" + gid] : [], instant: [] };
+            }
         } catch (e) {}
         return { host: "", urls: [], instant: [] };
     }
@@ -686,27 +820,65 @@
         // button whose text mentions episodes: <button onclick="window.location.href='URL'" ...>All Episodes Wise</button>
         let m = postHtml.match(/onclick=["']window\.location\.href='([^']+)'["'][^>]*>[^<]*Episode/i);
         if (m && m[1]) return m[1];
-        // any archives link as fallback
-        m = postHtml.match(/https?:\/\/[a-z.]*kdramasmaza\.[a-z.]+\/archives\/(\d+)/i);
+        // any archives link as fallback (Dec 2026: the hub sits on kdramasmaza.com.pk, the
+        // post pages are on kdramasmaza.net - the link itself is absolute, so take any host)
+        m = postHtml.match(/https?:\/\/kdramasmaza\.[a-z.]+\/archives\/(\d+)/i);
         return m ? m[0] : null;
     }
 
-    // archives HTML -> [{ no: 1, name: "Episode 01", links: [host urls] }]
+    // archives HTML -> [{ no: 1, name: "Episode 01", links: [file-host urls] }]
+    // Dec 2026 markup: each block is <h2>Episode 03</h2> (or "All Episode 01-07 720p(3.4GB)") followed by
+    // gofile.io / send.cm / pixeldrain.com / gdmirrorbot.nl / dyarlinks.net / hubcloud links.
+    // The old <div class="episode-row"> markup is kept as a fallback.
+    function decodeURIComponentSafe(u) { try { return decodeURIComponent(u); } catch (e) { return u; } }
+    var HOST_RE = /^(https?:\/\/(?:[a-z0-9.-]+\.)?(?:gofile\.io|send\.cm|send\.now|pixeldrain\.com|gdmirrorbot\.nl|buzzheavier\.com|dyarlinks\.net|drivehub\.dad|hubcloud\.[a-z]+|gdflix\.[a-z]+))\//i;
     function parseEpisodeRows(html) {
         const rows = [];
+        const seen = {};
+        const add = function (label, links) {
+            const no = (String(label).match(/(?:episode|ep)\s*0*([0-9]{1,4})/i) || [])[1];
+            const key = no ? "n" + parseInt(no, 10) : "p" + label;
+            if (seen[key]) return;
+            seen[key] = 1;
+            rows.push({
+                no: no ? parseInt(no, 10) : rows.length + 1,
+                name: no ? "Episode " + String(parseInt(no, 10)).padStart(2, "0") : String(label || "File " + (rows.length + 1)).slice(0, 60),
+                links: links
+            });
+        };
+        // current markup: <h2|h3>label</h2> then links until the next heading
+        const parts = String(html).split(/<h[23][^>]*>\s*([\s\S]*?)\s*<\/h[23]>/i);
+        if (parts.length > 1) {
+            for (let i = 1; i < parts.length; i += 2) {
+                const label = stripTags(parts[i]);
+                const seg = parts[i + 1] || "";
+                if (!/episode|pack|complete|season|movie/i.test(label) && !HOST_RE.test((seg.match(/href=["']([^"']+)/i) || [])[1] || "")) continue;
+                const links = [];
+                const lr = /href=["'](https?:\/\/[^"']+)["']/gi;
+                let lm;
+                while ((lm = lr.exec(seg))) {
+                    const u = decodeURIComponentSafe(lm[1].replace(/&amp;/g, "&"));
+                    if (HOST_RE.test(u) && links.indexOf(u) < 0) links.push(u);
+                }
+                if (links.length) add(label, links);
+            }
+        }
+        if (rows.length) return rows;
+        // old markup fallback
         const re = /<div class="episode-row">([\s\S]*?)<\/div>/g;
         let m;
         while ((m = re.exec(html))) {
             const seg = m[1];
             const no = (seg.match(/ep-no[^>]*>\s*Episode\s*0*([0-9]+)/i) || [])[1];
+            const packLabel = no ? '' : ((seg.match(/ep-no[^>]*>([^<]{1,60})</i) || [])[1] || '').trim();
             const links = [];
             const lr = /href=["'](https?:\/\/[^"']+)[\"']/gi;
             let lm;
             while ((lm = lr.exec(seg))) {
                 const u = lm[1].replace(/&amp;/g, "&");
-                if (/hubcloud\.|gdflix\./.test(u) && links.indexOf(u) < 0) links.push(u);
+                if (HOST_RE.test(u) && links.indexOf(u) < 0) links.push(u);
             }
-            if (links.length) rows.push({ no: no ? parseInt(no, 10) : rows.length + 1, name: "Episode " + (no ? String(parseInt(no, 10)).padStart(2, "0") : String(rows.length + 1).padStart(2, "0")), links: links });
+            if (links.length) add(no ? "Episode " + no : packLabel, links);
         }
         return rows;
     }

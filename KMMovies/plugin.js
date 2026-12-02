@@ -267,7 +267,7 @@
         return __ngRequest('POST', url, headers, body).then(function (r) { if (typeof cb === 'function') cb(r); return r; });
     };
     // strong = the network itself refused the site (typical block); weak = only timeouts (may just be a slow/down site)
-    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed'; }
+    function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed' && !/verify you are human/i.test(why); }
     function __ngExplain(name, res, t0) {
         if (!res || res.success !== false) return res;
         if (res.errorCode === 'NEEDS_UPDATE' || res.errorCode === 'CHECK_FAILED') return res;
@@ -560,12 +560,18 @@
 
     // ─────────────────────────── streams ───────────────────────────
     // follow a KMCLOUD mirror (/d/<id>/<provider>) and return where it ends
+    var __wallHit = '';   // set when KMCLOUD answers a Cloudflare "verify you are human" wall
     async function mirrorEnd(f, provider) {
         try {
             var r = await withTimeout(http_get('https://' + f.h + '/d/' + f.id + '/' + provider, {
                 'User-Agent': UA, 'Referer': 'https://' + f.h + '/s/' + f.id, 'Range': 'bytes=0-0'
             }), 15000);
-            return { status: Number((r && (r.status || r.statusCode)) || 0), url: String((r && r.finalUrl) || ''), body: String((r && r.body) || '') };
+            var body = String((r && r.body) || '');
+            var st = Number((r && (r.status || r.statusCode)) || 0);
+            // Dec 2026: kmcloud.lol now serves static files normally but challenges every
+            // /d/ and /go/ route; no plugin can pass that (only a real browser can).
+            if ((st === 403 || st === 503) && /<title>Just a moment|challenge-platform|cf-chl-/i.test(body.slice(0, 4000))) __wallHit = f.h;
+            return { status: st, url: String((r && r.finalUrl) || ''), body: body };
         } catch (_) { return null; }
     }
     async function viaWatchOnline(f) {      // -> R2 file
@@ -620,6 +626,8 @@
                 if (f && !/may not play/.test(String(s.source))) verified.push(mkStream({ url: driveUrl(f), source: 'KMCloud Drive • ' + label, quality: q, headers: H }));
             });
             if (!verified.length) {
+                if (__wallHit) return cb({ success: false, errorCode: 'SITE_UNREACHABLE',
+                    message: __wallHit + ' answers every app client with a Cloudflare "verify you are human" wall on its video routes, so no plugin can fetch this title. Open the site in a browser instead (a VPN or a DNS change will not help).' });
                 return cb({ success: false, errorCode: 'NO_STREAMS', message: 'KMCLOUD did not return a playable file for this title right now - try again in a minute.' });
             }
             cb({ success: true, data: verified });
