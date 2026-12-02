@@ -85,8 +85,10 @@
         }
         if (st === 451) return 'HTTP 451';
         var body = String(r.body || '');
-        // a Cloudflare ban/challenge the app could not solve (country, VPN or ISP range blocked by the site)
-        if ((st === 403 || st === 503 || st === 429 || st >= 520) && __NG_CF_BLOCK.test(body.slice(0, 30000))) return 'Cloudflare block (' + st + ')';
+        // a Cloudflare ban or "verify you are human" wall the app could not solve. Note: the site name
+        // is included so the friendly text can say "this site's firewall", not a hardcoded site.
+        if ((st === 403 || st === 503 || st === 429 || st >= 520) && __NG_CF_BLOCK.test(body.slice(0, 30000)))
+            return 'Cloudflare block (' + st + ')' + (__ngHost(reqUrl) ? ' at ' + __ngHost(reqUrl) : '');
         var fin = String(r.finalUrl || '');
         if (fin && __ngHost(fin) !== __ngHost(reqUrl) && __NG_BLOCK_HOST.test(__ngHost(fin))) return 'ISP block page';
         if (body.length < 40000 && !/cloudflare/i.test(body)) {
@@ -97,7 +99,8 @@
     }
     function __ngWhy(e) {
         e = String(e || '');
-        if (/cloudflare/i.test(e)) return 'the site\'s Cloudflare protection blocks your network or country';
+        var host = (String(e || '').match(/\bat ([a-z0-9.-]+\.[a-z]{2,})/i) || [])[1] || '';
+        if (/cloudflare/i.test(e)) return 'Cloudflare "verify you are human" wall' + (host ? ' at ' + host : '') + ' (it refuses every app client, not just your network)';
         if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
@@ -301,6 +304,15 @@
             '. If it still fails, your provider blocks the site completely: use a VPN.';
         function hostsOf(list) { var hs = []; list.forEach(function (f) { if (hs.indexOf(f.host) < 0) hs.push(f.host); }); return hs.slice(0, 3).join(', '); }
         var site = recent.filter(function (f) { return __ngInGroup(f.host); });
+        // Dec 2026: the host now answers a real Cloudflare "verify you are human" wall to every
+        // non-browser client (browser and web preview get the same page). Calling that a network
+        // block is wrong: a VPN or a different DNS cannot open it, only a browser can.
+        var cfWall = site.filter(function (f) { return /cloudflare/i.test(f.why); });
+        if (cfWall.length && !site.filter(function (f) { return f.why !== cfWall[0].why; }).length) {
+            return { success: false, errorCode: 'SITE_UNREACHABLE',
+                message: hostsOf(cfWall) + ' answers every app client with a Cloudflare "verify you are human" wall, so no plugin can read it. ' +
+                    'Open the site in a browser instead (a VPN or a DNS change will not help).' };
+        }
         var siteStrong = site.filter(function (f) { return __ngStrong(f.why); });
         if (siteStrong.length) {
             return { success: false, errorCode: 'SITE_BLOCKED',
@@ -542,6 +554,7 @@
     }
 
     async function search(query, cb) {
+        var t0 = Date.now();
         try {
             var q = String(query || '').trim();
             if (!q) return cb({ success: true, data: [] });
@@ -562,6 +575,12 @@
             res[1].forEach(function (it) { if (byUrl[it.url]) out.push(it); });
             var seen = {};
             out = out.filter(function (it) { if (seen[it.url]) return false; seen[it.url] = 1; return true; });
+            if (!out.length) {
+                // both searches come back empty when the wall eats them - say so instead of "no results"
+                var wall = __NG.fails.filter(function (f) { return f.t >= t0 && /cloudflare/i.test(f.why); });
+                if (wall.length) return cb({ success: false, errorCode: 'SITE_UNREACHABLE',
+                    message: __ngHost(SITE) + ' answers every app client with a Cloudflare "verify you are human" wall, so its search cannot be read by any plugin. Open the site in a browser instead (a VPN or a DNS change will not help).' });
+            }
             cb({ success: true, data: out });
         } catch (e) {
             cb({ success: false, errorCode: 'SEARCH_ERROR', message: String((e && e.message) || e) });

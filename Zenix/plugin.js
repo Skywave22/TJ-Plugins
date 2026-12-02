@@ -70,8 +70,9 @@
             if (/error code: 1010/i.test(body)) return 'the site refuses non-browser clients (Cloudflare error 1010)';
             // Cloudflare's "Sorry, you have been blocked" WAF answer: fires on the request itself
             // (app / non-browser client) on any network, so it is not a country or ISP block
-            if (/Sorry, you have been blocked|You are unable to access/i.test(body)) return 'the site\'s firewall blocks every app client (Sorry, you have been blocked)';
-            return 'Cloudflare block (' + st + ')';
+            if (/Sorry, you have been blocked|You are unable to access/i.test(body))
+                return 'the site\'s firewall blocks every app client (Sorry, you have been blocked)' + (__ngHost(reqUrl) ? ' at ' + __ngHost(reqUrl) : '');
+            return 'Cloudflare block (' + st + ')' + (__ngHost(reqUrl) ? ' at ' + __ngHost(reqUrl) : '');
         }
         var fin = String(r.finalUrl || '');
         if (fin && __ngHost(fin) !== __ngHost(reqUrl) && __NG_BLOCK_HOST.test(__ngHost(fin))) return 'ISP block page';

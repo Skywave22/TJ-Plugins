@@ -1,7 +1,7 @@
 {
   "packageName": "com.hicine.skystream",
   "name": "HiCine",
-  "version": 13,
+  "version": 14,
   "baseUrl": "https://api.hicine.sbs",
   "domains": [
     {

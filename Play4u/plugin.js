@@ -67,7 +67,8 @@
         if (st === 0) return String(r.error || 'connection failed');
         var body = String(r.body || '').slice(0, 40000);
         if (st === 451) return 'blocked (HTTP 451)';
-        if ((st === 403 || st === 503 || st === 429) && __NG_CF_BLOCK.test(body)) return 'Cloudflare block (' + st + ')';
+        if ((st === 403 || st === 503 || st === 429) && __NG_CF_BLOCK.test(body))
+            return 'Cloudflare "verify you are human" wall' + (__ngHost(r && (r.finalUrl || r.url) || '') ? ' at ' + __ngHost(r.finalUrl || r.url) : '') + ' (' + st + ')';
         if (__NG_BLOCK_TEXT.test(body) && body.length < 6000) return 'ISP/region block page';
         if (st >= 400) return 'HTTP ' + st;
         return '';
@@ -121,7 +122,10 @@
             }
         }
         if (last && !why) return last;
-        var err = new Error((why || 'connection failed') + ' — ' + (g >= 0 ? 'the site is blocked on your network' : url.slice(0, 60)));
+        var onlyWall = /verify you are human/i.test(why);
+        var err = new Error((why || 'connection failed') + ' — ' + (onlyWall
+            ? 'the site refuses every app client, so no plugin can play it (a VPN or DNS change will not help - open the site in a browser)'
+            : (g >= 0 ? 'the site is blocked on your network' : url.slice(0, 60))));
         err.blocked = true;
         throw err;
     }

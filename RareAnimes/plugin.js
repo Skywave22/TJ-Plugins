@@ -90,7 +90,7 @@
         if (st === 451) return 'HTTP 451';
         var body = String(r.body || '');
         // a Cloudflare ban/challenge the app could not solve (country, VPN or ISP range blocked by the site)
-        if ((st === 403 || st === 503 || st === 429 || st >= 520) && __NG_CF_BLOCK.test(body.slice(0, 30000))) return 'Cloudflare block (' + st + ')';
+        if ((st === 403 || st === 503 || st === 429 || st >= 520) && __NG_CF_BLOCK.test(body.slice(0, 30000))) return 'Cloudflare block (' + st + ')' + (__ngHost(reqUrl) ? ' at ' + __ngHost(reqUrl) : '');
         var fin = String(r.finalUrl || '');
         if (fin && __ngHost(fin) !== __ngHost(reqUrl) && __NG_BLOCK_HOST.test(__ngHost(fin))) return 'ISP block page';
         if (body.length < 40000 && !/cloudflare/i.test(body)) {
@@ -101,7 +101,8 @@
     }
     function __ngWhy(e) {
         e = String(e || '');
-        if (/cloudflare/i.test(e)) return 'the site\'s Cloudflare protection blocks your network or country';
+        var host = (String(e || '').match(/\bat ([a-z0-9.-]+\.[a-z]{2,})/i) || [])[1] || '';
+        if (/cloudflare/i.test(e)) return 'Cloudflare "verify you are human" wall' + (host ? ' at ' + host : '') + ' (it refuses every app client, not just your network)';
         if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
