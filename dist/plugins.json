@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 43,
+    "version": 45,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -280,7 +280,7 @@
   {
     "packageName": "com.kdramamaza.skystream",
     "name": "KDramaMaza",
-    "version": 12,
+    "version": 13,
     "baseUrl": "https://kdramasmaza.net",
     "description": "KDramaMaza (kdramasmaza.net) — Korean, Chinese, Turkish & Japanese dramas plus anime in Hindi/Urdu dub. Full episode lists with direct HubCloud and GDFlix (Instant / Drive) files, checked before they are shown.",
     "authors": [
@@ -299,7 +299,7 @@
   {
     "packageName": "com.kmmovies.skystream",
     "name": "KMMovies",
-    "version": 2,
+    "version": 3,
     "baseUrl": "https://kmmovies.beer",
     "description": "KMMovies (kmmovies.beer, new home of Khatrimaza) — Bollywood, Hollywood, South, Hindi-dubbed and dual-audio movies plus web series. Direct KMCLOUD files (R2 / Google Drive), checked before they are shown. Series play as one file per season.",
     "authors": [
