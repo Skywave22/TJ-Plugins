@@ -1075,6 +1075,40 @@
     }
 
     /** A file link answering with media (not a dead bucket / 404). true unless it is clearly dead. */
+    /**
+     * CineCloud's file host answers EVERY download button with one tiny placeholder video
+     * ("CINEFREAK.NET - Watch Online (HD).mp4", ~265 KB) instead of the real movie, while the
+     * real title in <title> is the .mkv. Playing that advert is never what the user asked for,
+     * so it is treated as "not this title" here.
+     *   1. the name itself says it is the site's promo clip, or
+     *   2. the file is far smaller than the size the site advertises for the quality
+     *      (an ad is ~0.3 MB against 0.5-3 GB for a movie).
+     */
+    function isPromoClip(u) {
+        const s = decodeURIComponent(String(u || ""));
+        return /watch[\s._-]*online/i.test(s) && /cinefreak/i.test(s);
+    }
+    /** true when the host is serving that promo instead of the file (checked once per URL). */
+    const PROMO_SIZE = 900 * 1024;          // the ad is ~265 KB; any real episode is larger
+    const promoCache = {};
+    async function promoInsteadOfFile(u, referer, ms) {
+        if (isPromoClip(u)) return true;
+        if (promoCache[u] != null) return promoCache[u];
+        let promo = false;
+        try {
+            // one byte is enough: the answer carries the whole file size (Content-Range / Content-Length)
+            const h = { "Accept": "*/*", "Range": "bytes=0-1" };
+            if (referer) h["Referer"] = referer;
+            const r = await req("GET", u, h, null, ms || 8000);
+            const hh = r.headers || {};
+            const cr = String(hh["content-range"] || hh["Content-Range"] || "");
+            const len = Number((/\/(\d+)\s*$/.exec(cr) || [])[1] || hh["content-length"] || hh["Content-Length"] || 0);
+            promo = len > 0 && len < PROMO_SIZE;
+        } catch (_) { promo = false; }
+        promoCache[u] = promo;
+        return promo;
+    }
+
     async function fileAlive(u, referer, ms) {
         const h = { "Accept": "*/*", "Range": "bytes=0-1" };
         if (referer) h["Referer"] = referer;
@@ -1270,6 +1304,18 @@
         }
         res.items = await serversFrom(html, fUrl, deadline);
         if (res.items.length) {
+            // Does the host hand out the real file, or the "Watch Online" advert for every button?
+            const promo = await withTimeout(Promise.all(res.items.slice(0, 3).map(function (x) {
+                return promoInsteadOfFile(x.url, fUrl, 8000);
+            })), Math.max(6000, Math.min(16000, deadline - Date.now()))).catch(function () { return null; });
+            if (promo && promo.length && promo.every(Boolean)) {
+                res.items = [];
+                res.why = "the file host only serves CineFreak's advert clip, not the movie";
+                return res;
+            }
+            if (promo) res.items = res.items.filter(function (x, i) { return i >= promo.length || !promo[i]; });
+        }
+        if (res.items.length) {
             // A bucket can be gone while the page still lists it; check the first few before trusting them.
             const probe = res.items.slice(0, 3);
             const alive = await withTimeout(Promise.all(probe.map(function (x) { return fileAlive(x.url, fUrl, 8000); })), Math.max(6000, Math.min(20000, deadline - Date.now()))).catch(function () { return null; });
@@ -1440,12 +1486,21 @@
                 const upd = why.some(function (w) { return w.indexOf(UPDATE_MSG) >= 0; });
                 if (upd) return cb({ success: false, errorCode: "NEEDS_UPDATE", message: UPDATE_MSG });
                 const hostDown = why.some(function (w) { return /file host is down/.test(w); });
+                const advert = why.some(function (w) { return /advert clip/.test(w); });
                 const checkFail = why.some(function (w) { return /Cloudflare check|Verification failed|not accepted|unlock failed|CineCloud: /i.test(w); });
                 let msg;
-                if (hostDown && checkFail) msg = "CineFreak's download host is down right now, and its player asks for the Cloudflare check. Update SkyStream to v2.9.0+ and tap the check when it appears.";
+                if (advert) {
+                    // Dec 2026: CineFreak's file host answers every download button with its own
+                    // few-second "CINEFREAK.NET - Watch Online" advert instead of the movie, and
+                    // the player that still has the real file wants a Cloudflare Turnstile token
+                    // this app cannot solve. Saying so is better than playing the advert.
+                    msg = "CineFreak's file host is only serving its own advert clip for this title, not the movie, " +
+                        "and its player is behind a Cloudflare check the app cannot pass. Nothing here can play it - " +
+                        "use the CineFreak website for this title (a VPN or a DNS change will not help).";
+                } else if (hostDown && checkFail) msg = "CineFreak's download host is down right now, and its player asks for the Cloudflare check. Update SkyStream to v2.9.0+ and tap the check when it appears.";
                 else if (hostDown) msg = "CineFreak's download host is down right now. Try again later.";
                 else msg = "No playable CineFreak source right now" + (why.length ? " (" + why.slice(0, 3).join("; ") + ")" : "") + ".";
-                return cb({ success: false, errorCode: checkFail ? "CHECK_FAILED" : "NO_STREAMS", message: msg });
+                return cb({ success: false, errorCode: advert ? "PLAYER_OFFLINE" : (checkFail ? "CHECK_FAILED" : "NO_STREAMS"), message: msg });
             }
             cb({ success: true, data: streams.slice(0, 20).map(function (x) { return x.s; }) });
         } catch (e) {

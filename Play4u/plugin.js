@@ -253,7 +253,38 @@
             if (!q) return cb({ success: true, data: [] });
             var body = await getText(API + '?q=' + encodeURIComponent(q) + '&per_page=30', { 'User-Agent': UA, 'Accept': 'application/json' });
             var j = json(body) || {};
-            var items = (j.items || j.results || []).map(function (r) {
+            // The site's search engine is loose: "Top Gun" answers Concrete Utopia, "The Batman"
+            // answers "Balan - The Boy". Rank the answers by how well the title really matches the
+            // query (exact, then starts-with, then contains, then token overlap) and drop the ones
+            // that share nothing with it, so tapping a result never opens a different film.
+            var items = (j.items || j.results || []);
+            var qn = String(q).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            var qTok = qn.split(' ').filter(Boolean);
+            function scoreOf(r) {
+                var t = String(r.title || r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+                if (!t) return -1;
+                if (t === qn) return 100;
+                if (t.indexOf(qn) === 0) return 90;
+                if (t.indexOf(qn) >= 0) return 80;
+                if (qn.indexOf(t) === 0 && t.length >= 3) return 70;
+                var tt = t.split(' ').filter(Boolean);
+                // words like "the", "of", "and" must not make an unrelated film look like a match
+                var STOP = { the: 1, a: 1, an: 1, of: 1, and: 1, or: 1, in: 1, on: 1, to: 1, part: 1, season: 1 };
+                var need = qTok.filter(function (w) { return w.length > 1 && !STOP[w]; });
+                if (!need.length) need = qTok.filter(function (w) { return w.length > 1; });
+                var hit = need.filter(function (w) { return tt.indexOf(w) >= 0; }).length;
+                if (!hit) return -1;
+                // every meaningful query word present in the title (any order) is the best partial match
+                if (hit === need.length) return 60;
+                return 20 + (hit / Math.max(need.length, 1)) * 30;
+            }
+            var scored = items.map(function (r) { return { r: r, sc: scoreOf(r || {}) }; })
+                .filter(function (x) { return x.sc > 0; });
+            // keep the site's order inside equal scores
+            scored.forEach(function (x, i) { x.i = i; });
+            scored.sort(function (a, b) { return (b.sc - a.sc) || (a.i - b.i); });
+            items = scored.map(function (x) { return x.r; });
+            var mapped = items.map(function (r) {
                 if (!r) return null;
                 var key = r.imdb_id || r.imdb || r.key || '';
                 var tmdb = num(r.tmdb_id);
@@ -269,7 +300,7 @@
                     description: dec(r.overview || '').slice(0, 200) || undefined,
                 });
             }).filter(Boolean);
-            cb({ success: true, data: items });
+            cb({ success: true, data: mapped });
         } catch (e) {
             cb({ success: false, errorCode: 'SEARCH_ERROR', message: String((e && e.message) || e) });
         }
@@ -283,6 +314,15 @@
     async function load(url, cb) {
         try {
             var p = json(url);
+            // Home rows hand out plain site paths ("/watch/tt0111161", "/series/tt5753856",
+            // sometimes absolute), while search rows hand out our JSON. Accept both, or every
+            // tile on the home screen dies with PARSE_ERROR.
+            if (!p && typeof url === 'string' && url.charAt(0) !== '{') {
+                var mU = String(url).match(/^\s*(?:https?:\/\/[^\/]+)?\/(watch|series|movie|tv)\/([A-Za-z0-9]+)(?:\/|\s*$)/i);
+                if (mU) {
+                    p = { key: mU[2], k: mU[1].toLowerCase() === 'series' || mU[1].toLowerCase() === 'tv' ? 's' : 'm' };
+                }
+            }
             if (!p || (!p.key && !p.tmdb)) return cb({ success: false, errorCode: 'PARSE_ERROR', message: 'Unknown Play4u link — open the title again from Play4u’s home or search.' });
             if (!p.key) p.key = await resolveKey(p);   // Play4u is keyed by IMDb id
             if (!p.key) return cb({ success: false, errorCode: 'NOT_FOUND', message: 'Play4u has no IMDb id for this title.' });
@@ -313,10 +353,16 @@
                 eps.sort(function (a, b) { return (a.season - b.season) || (a.episode - b.episode); });
                 if (!eps.length) return cb({ success: false, errorCode: 'NOT_FOUND', message: 'No episodes uploaded for this show yet — check back later.' });
                 var first = seasons[Object.keys(seasons)[0]] || {};
+                // Play4u uploads episodes by hand, so some shows carry only the first episode
+                // ("Dark": just S01E01; /s-02/ep-01 redirects back to it). Say so instead of
+                // leaving the user to wonder where the rest of the season went.
+                var note = eps.length === 1
+                    ? 'Play4u has only uploaded the first episode of this show (' + eps[0].name + ') so far.'
+                    : '';
                 return cb({ success: true, data: mkItem({
                     title: dec(sr.title || p.t), url: url, type: 'series',
                     posterUrl: sr.poster || undefined, bannerUrl: sr.backdrop || undefined,
-                    description: dec(sr.overview || '').slice(0, 600) || undefined,
+                    description: [dec(sr.overview || '').slice(0, 600) || '', note].filter(Boolean).join('\n\n') || undefined,
                     year: num(first.year) || num(p.y) || undefined,
                     episodes: eps,
                 }) });
@@ -370,6 +416,9 @@
             if (!p || !p.key) return cb({ success: false, errorCode: 'PARSE_ERROR', message: 'Unknown Play4u link — open the title again.' });
             var out = [];
             var key = p.kk || SEAL_KEY;
+            var refUrl = p.k === 's'
+                ? SITE + '/series/' + p.key + '/s-' + pad(p.s || 1) + '/ep-' + pad(p.e || 1)
+                : SITE + '/watch/' + p.key;
 
             // 1) the episode payload already handed us its sealed links (load() put them in the url)
             var hs = [];
@@ -394,11 +443,16 @@
                 var real = unsealWith(hs[i], key);
                 if (!real || seen[real]) continue;
                 seen[real] = 1;
+                // The play hosts answer 302 -> google.com for any request without a Referer
+                // from the site (checked 2026-12). Send the exact page this episode was opened
+                // from (play4u.org/watch/<id> or .../series/<id>/s-XX/ep-YY), plus its origin.
+                // No Origin header: a browser never sends one for a media request, and these
+                // hosts are strict about it.
                 out.push(mkStream({
                     url: absPlay(real),
                     source: 'Play4u',
                     quality: 'Auto',
-                    headers: { 'Referer': SITE + '/', 'User-Agent': UA, 'Origin': SITE },
+                    headers: { 'Referer': refUrl, 'User-Agent': UA },
                 }));
             }
             if (!out.length) return cb({ success: false, errorCode: 'NO_STREAMS', message: 'Play4u’s links could not be unlocked — the site probably changed its player.' });
