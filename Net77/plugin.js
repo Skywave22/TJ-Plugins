@@ -659,8 +659,15 @@
         try {
             let body = "";
             if (o === "nf") {
-                const res = await withTimeout(Promise.resolve(http_get(SITE + "/search.php?s=" + encodeURIComponent(q) + "&t=" + unix(),
-                    { "User-Agent": UA, "X-Requested-With": "XMLHttpRequest", "Referer": SITE + "/" })), 15000);
+                // Dec 2026: net77.cc moved to net11.cc and sits behind a full Cloudflare "verify
+                // you are human" wall. The same search (same JSON shape) is still open on the
+                // app domain net52.cc, so try it first and keep the web site as a fallback.
+                const hdrs = { "User-Agent": UA, "X-Requested-With": "XMLHttpRequest", "Referer": APP + "/" };
+                let res = null;
+                try { res = await withTimeout(Promise.resolve(http_get(APP + "/search.php?s=" + encodeURIComponent(q) + "&t=" + unix(), hdrs)), 15000); } catch (_) { res = null; }
+                if (!res || !res.body || Number(res.status) >= 400) {
+                    try { res = await withTimeout(Promise.resolve(http_get(SITE + "/search.php?s=" + encodeURIComponent(q) + "&t=" + unix(), hdrs)), 15000); } catch (_) { res = res; }
+                }
                 body = res && res.body ? String(res.body) : "";
             }
             let j = parseJson(body);
