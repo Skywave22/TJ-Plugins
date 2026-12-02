@@ -87,7 +87,7 @@
         if (/error code: 1010|refuses non-browser/i.test(e)) return 'the site refuses every app and non-browser client (Cloudflare error 1010)';
         if (/cloudflare/i.test(e) && /not allowed to embed/i.test(e)) return 'the site only allows its own website to play this';
         if (/cloudflare/i.test(e)) return 'the site\'s Cloudflare protection blocks your network or country';
-        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
+        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'host does not resolve any more' + (host ? ' (' + host + ')' : '') + ' - the site retired that domain';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
         if (/reset|ECONNRESET|closed|terminated|EOF|handshake|TLS|SSL|certificate|EPIPE|aborted/i.test(e)) return 'connection cut';

@@ -74,7 +74,7 @@
         e = String(e || '');
         var host = (String(e || '').match(/\bat ([a-z0-9.-]+\.[a-z]{2,})/i) || [])[1] || '';
         if (/cloudflare/i.test(e)) return 'Cloudflare "verify you are human" wall' + (host ? ' at ' + host : '') + ' (it refuses every app client, not just your network)';
-        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
+        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'host does not resolve any more' + (host ? ' (' + host + ')' : '') + ' - the site retired that domain';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
         if (/reset|ECONNRESET|closed|terminated|EOF|handshake|TLS|SSL|certificate|EPIPE|aborted/i.test(e)) return 'connection cut';
@@ -709,7 +709,15 @@
     async function bingrSession(p) {
         const page = watchUrl(p);
         const r = await withTimeout(http_get(page, { "User-Agent": UA, "Accept": "text/html,*/*" }), 20000);
-        if (!r || Number(r.status) >= 400) throw new Error("watch page " + (r ? r.status : "timeout"));
+        if (!r || Number(r.status) >= 400) {
+            // Dec 2026: bingr.one serves its catalog pages normally but walls every /watch/ page
+            // with Cloudflare's "verify you are human" check - only a real browser can pass it.
+            const body = String((r && r.body) || "");
+            if (Number(r && r.status) === 403 && /<title>Just a moment|challenge-platform|cf-chl-/i.test(body.slice(0, 4000))) {
+                throw new Error("Bingr answers every app client with a Cloudflare \"verify you are human\" wall on its /watch/ pages, so no plugin can read the video session. Open the site in a browser instead (a VPN or a DNS change will not help).");
+            }
+            throw new Error("watch page " + (r ? r.status : "timeout"));
+        }
         const rsc = rscText(String(r.body || ""));
         const token = (rsc.match(/"token":"([^"]+)"/) || [])[1] || "";
         const blob = (rsc.match(/v1\.[A-Za-z0-9_-]{60,}/) || [])[0];

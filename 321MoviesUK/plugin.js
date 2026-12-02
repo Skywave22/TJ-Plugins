@@ -97,7 +97,7 @@
         e = String(e || '');
         var host = (String(e || '').match(/\bat ([a-z0-9.-]+\.[a-z]{2,})/i) || [])[1] || '';
         if (/cloudflare/i.test(e)) return 'Cloudflare "verify you are human" wall' + (host ? ' at ' + host : '') + ' (it refuses every app client, not just your network)';
-        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
+        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'host does not resolve any more' + (host ? ' (' + host + ')' : '') + ' - the site retired that domain';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
         if (/reset|ECONNRESET|closed|terminated|EOF|handshake|TLS|SSL|certificate|EPIPE|aborted/i.test(e)) return 'connection cut';
@@ -647,8 +647,14 @@
      * dead    -> definitive failure (404/410/451/5xx, DNS error, HTML error page)
      * unknown -> 401/403/429/timeout: often a datacenter/IP block that works on a phone
      */
+    var __probeReply = { worker: 0, total: 0 };   // what the proxy answered during the last loadStreams
     async function probe(streamUrl, headers, ms) {
         var r = await req(streamUrl, Object.assign({}, headers, { Accept: "*/*", Range: "bytes=0-2047" }), ms || 9000);
+        __probeReply.total++;
+        // the site's proxy says "forbidden" (9 bytes) or "fail"; the raw CDN behind it answers
+        // Cloudflare's "Sorry, you have been blocked" page. Both mean: no app client can play it.
+        var head403 = String(r.body || "");
+        if (r.status === 403 && (/^forbidden\s*$/i.test(head403.trim()) || /^fail\b/i.test(head403.trim()) || /Sorry, you have been blocked|You are unable to access|Attention Required/i.test(head403.slice(0, 4000)))) __probeReply.worker++;
         if (r.status === 200 || r.status === 206) {
             var head = String(r.body || "").replace(/^\uFEFF/, "").replace(/^\s+/, "");
             if (/^#EXTM3U/.test(head)) return "ok";
@@ -732,6 +738,7 @@
             // The player's CDNs/proxies check the site's Referer/Origin (verified: 403 without, 200 with).
             var headers = { "User-Agent": UA, Referer: S + "/", Origin: S };
             var probeMs = Math.max(4000, Math.min(9000, deadline - Date.now() - 1500));
+            __probeReply = { worker: 0, total: 0 };
             var verdicts = await Promise.all(cands.map(function (c) { return probe(c.url, headers, probeMs); }));
 
             var ok = [], unknown = [];
@@ -755,10 +762,24 @@
                 if (n > 1) name += " #" + n;
                 streams.push(new StreamResult({ url: c.url, source: name, headers: headers }));
             }
+            // A source that only answers 403 through the site's own proxy is dead for every app
+            // client - listing it as "(may not play)" only wastes the user's taps.
+            // no playable source, and at least as many 403-walls as live probes -> nothing is playable
+            var liveProbes = verdicts.filter(function (v) { return v !== "dead"; }).length;
+            var all403 = !ok.length && __probeReply.worker > 0 && __probeReply.worker >= liveProbes;
             ok.forEach(function (c) { add(c, false); });
-            unknown.slice(0, Math.max(0, 6 - ok.length)).forEach(function (c) { add(c, true); });
+            if (!all403) unknown.slice(0, Math.max(0, 6 - ok.length)).forEach(function (c) { add(c, true); });
 
-            if (!streams.length) return fail(cb, "NO_STREAMS", "All " + cands.length + " sources for this title are offline right now.");
+            if (!streams.length) {
+                // Dec 2026: every source is proxied through the site's own Cloudflare worker
+                // (muddy-grass-*.piracya.workers.dev), which now answers "forbidden" to every
+                // client - the raw CDN behind it answers the WAF "Sorry, you have been blocked".
+                var walled = __probeReply.worker;
+                if (all403 || (walled && walled === __probeReply.total)) return fail(cb, "PLAYER_OFFLINE",
+                    "321movies' source proxy (its Cloudflare worker) refuses every app client right now, so none of the " + cands.length +
+                    " sources can be opened by any plugin. Use the 321movies website for this title.");
+                return fail(cb, "NO_STREAMS", "All " + cands.length + " sources for this title are offline right now.");
+            }
             cb({ success: true, data: streams });
         } catch (err) {
             fail(cb, "EXTRACTION_FAILED", String((err && err.message) || err));

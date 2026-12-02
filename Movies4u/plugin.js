@@ -88,7 +88,7 @@
         e = String(e || '');
         var host = (String(e || '').match(/\bat ([a-z0-9.-]+\.[a-z]{2,})/i) || [])[1] || '';
         if (/cloudflare/i.test(e)) return 'Cloudflare "verify you are human" wall' + (host ? ' at ' + host : '') + ' (it refuses every app client, not just your network)';
-        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'DNS blocked';
+        if (/host lookup|ENOTFOUND|getaddrinfo|No address|EAI_|name resolution/i.test(e)) return 'host does not resolve any more' + (host ? ' (' + host + ')' : '') + ' - the site retired that domain';
         if (/refused|ECONNREFUSED/i.test(e)) return 'connection refused';
         if (/timed? ?out|timeout|ETIMEDOUT/i.test(e)) return 'timed out';
         if (/reset|ECONNRESET|closed|terminated|EOF|handshake|TLS|SSL|certificate|EPIPE|aborted/i.test(e)) return 'connection cut';
@@ -338,7 +338,9 @@
     var SITE = (typeof manifest !== 'undefined' && manifest.baseUrl)
         ? String(manifest.baseUrl).replace(/\/+$/, '')
         : 'https://new7.movies4u.garden';
-    var DOMAINS_JSON = 'https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json';
+    // TJ-Plugins' own domain map. The upstream phisher98 map went 404 in Dec 2026, which left the
+    // plugin stuck on the retired new7.movies4u.garden (it now redirects to a search engine).
+    var DOMAINS_JSON = '';   // upstream phisher98 map went 404 and TJ-Plugins has none yet - no live domain to switch to
     var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=Movies4u';
     var HUBCLOUD_HOST = 'hubcloud.ist';
@@ -410,6 +412,7 @@
             __domainChecked = true;
             var live = '';
             try {
+                if (!DOMAINS_JSON) throw e;
                 var d = JSON.parse(await withTimeout(getText(DOMAINS_JSON, { 'Referer': '' }), 8000));
                 live = String(d.movies4u || '').replace(/\/+$/, '');
             } catch (_) {}
@@ -514,7 +517,8 @@
                 var items = parseCards(pages[i] || '').slice(0, 24);
                 if (items.length) data[row.name] = items;
             });
-            if (!Object.keys(data).length) return cb({ success: false, errorCode: 'UNAVAILABLE', message: 'Movies4u returned no content (' + SITE + ').' });
+            if (!Object.keys(data).length) return cb({ success: false, errorCode: 'UNAVAILABLE',
+                message: 'Movies4u is offline: every mirror (new1-new9.movies4u.garden) now redirects to a search engine and movies4u.build is an unrelated page. The site has no working domain, so nothing can be fetched until it comes back.' });
             cb({ success: true, data: data });
         } catch (e) {
             cb({ success: false, errorCode: 'ERROR', message: String((e && e.message) || e) });
@@ -536,7 +540,7 @@
             // the search matches literally ("spider man" misses "Spider-Man"): try a few spellings
             var variants = [q, words.join('-'), words.join('')].filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
             var lists = await Promise.all(variants.map(function (v) { return lookup(v).catch(function () { return null; }); }));
-            if (lists.every(function (l) { return l === null; })) throw new Error('Movies4u search is not answering right now.');
+            if (lists.every(function (l) { return l === null; })) throw new Error('Movies4u is offline: every mirror redirects to a search engine (the site has no working domain right now).');
             var seen = {}, items = [];
             lists.forEach(function (list) {
                 (list || []).forEach(function (h) {
