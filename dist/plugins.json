@@ -2,7 +2,7 @@
   {
     "packageName": "com.movies321uk.skystream",
     "name": "321Movies UK",
-    "version": 7,
+    "version": 8,
     "baseUrl": "https://321movies.xyz",
     "description": "321Movies UK — movies & TV series from 321movies.xyz (the new home of 321movies.co.uk; TMDB catalog). Real HLS sources from the site's own player (Cascade, StreamAggregator, Surge, Movy…), each probed before it is offered; Hindi audio first.",
     "authors": [
@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 45,
+    "version": 47,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -48,7 +48,7 @@
   {
     "packageName": "com.anihype.skystream",
     "name": "AniHype",
-    "version": 2,
+    "version": 3,
     "baseUrl": "https://anihype.sbs",
     "description": "AniHype (anihype.sbs) - anime with the site's rows (Trending, Airing now, Latest releases, Most popular, Highest rated, Top rated this year, Coming soon, Movies, Action, Fantasy, Romance, Comedy, Sci-Fi, All-time favourites), search and episode titles. Streams from all six of its servers: TryEmbed (Sub + English Dub, 1080p), Katana (Sub, 1080p), Uqload (Japanese + English audio), Orion (Japanese, English, Hindi, Tamil, Telugu, Malayalam, Kannada, French - HEVC) and Mikaza (Hindi Dub), with English subtitles. Every link is checked before it is shown.",
     "authors": [
@@ -70,7 +70,7 @@
   {
     "packageName": "com.bingr.skystream",
     "name": "Bingr",
-    "version": 2,
+    "version": 3,
     "baseUrl": "https://bingr.one",
     "description": "Bingr (bingr.one) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams from all of its servers: Prism (multi-audio: Hindi, Telugu, Tamil, English, French and more, up to 1080p), Edge, Nimbus and Citadel (Hindi/Tamil/Kannada/Telugu dubs), with up to 20 subtitle languages. Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -93,7 +93,7 @@
   {
     "packageName": "com.cinefreak.skystream",
     "name": "CineFreak",
-    "version": 12,
+    "version": 13,
     "baseUrl": "https://cinefreak.ch",
     "description": "CineFreak — Hindi, English, dual-audio movies, web series & K-Drama. Catalog and search from the site's own index, live domain auto-detected. Plays CineFreak's own 480p/720p/1080p/4K files: CineCloud opens without the check, and SkyStream passes the player's Cloudflare check by itself (needs SkyStream v2.9.0+).",
     "authors": [
@@ -123,7 +123,7 @@
   {
     "packageName": "com.cinehd.skystream",
     "name": "CineHD",
-    "version": 13,
+    "version": 14,
     "baseUrl": "https://cinehd.vc",
     "description": "CineHD (cinehd.vc) — movies & series from a TMDB catalog with many servers per title (MhPly/AwsPly Hindi, Nitro multi-audio, HDHub, Rock HLS, MovieBox, VidAPI…). Every link is checked before it is shown; Hindi first.",
     "authors": [
@@ -141,7 +141,7 @@
   {
     "packageName": "com.cinejoy.skystream",
     "name": "CineJoy",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://cinejoy.pk",
     "description": "CineJoy (cinejoy.pk) — movies & series from a TMDB catalog (Netflix/Prime rows) with many servers per title: Nitro multi-audio, MhPly/AwsPly Hindi, HDHub, VidAPI, MovieBox, Rock HLS. Links are checked before they are shown.",
     "authors": [
@@ -159,7 +159,7 @@
   {
     "packageName": "com.cinezo.skystream",
     "name": "Cinezo",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://cinezo.gd",
     "description": "Cinezo (cinezo.gd, formerly cinezo.net) - the site's catalog (Trending, Hot Today, Popular, In Theaters, On Air, Top Rated, Netflix, Prime, HBO, Disney+, Apple TV+, Hindi, genres) with direct streams from its VidNest and ScreenScape servers: Hindi dubs, multi-audio, English, up to 4K, with subtitles. Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -181,7 +181,7 @@
   {
     "packageName": "com.desidubanime.skystream",
     "name": "DesiDubAnime",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://www.desidubanime.me",
     "description": "DesiDubAnime (desidubanime.me) - Hindi, Tamil, Telugu and multi-audio dubbed anime series and movies. Full episode lists with titles, played as HLS from the site's own P2PPlay (Cloudflare and direct) and VidMoly servers with English subtitles; each link is checked before it is shown.",
     "authors": [
@@ -203,7 +203,7 @@
   {
     "packageName": "com.fmoviess.skystream",
     "name": "FMoviess",
-    "version": 9,
+    "version": 10,
     "baseUrl": "https://fmoviess.tv",
     "domains": [
       {
@@ -229,7 +229,7 @@
   {
     "packageName": "com.hicine.skystream",
     "name": "HiCine",
-    "version": 14,
+    "version": 15,
     "baseUrl": "https://api.hicine.sbs",
     "domains": [
       {
@@ -256,7 +256,7 @@
   {
     "packageName": "com.histream.skystream",
     "name": "HiStream",
-    "version": 3,
+    "version": 4,
     "baseUrl": "https://histream.lol",
     "description": "HiStream (histream.lol) - the site's catalog (Trending, Popular series & movies, Bollywood, Hindi series, Anime, and every platform row: Netflix, Prime Video, JioHotstar, ZEE5, SonyLIV, Apple TV+, MX Player, Hoichoi, Lionsgate Play) with its player's servers: Hindi first, then English, Tamil and more, up to 4K. Every link is checked before it is shown.",
     "authors": [
@@ -280,7 +280,7 @@
   {
     "packageName": "com.kdramamaza.skystream",
     "name": "KDramaMaza",
-    "version": 13,
+    "version": 14,
     "baseUrl": "https://kdramasmaza.net",
     "description": "KDramaMaza (kdramasmaza.net) — Korean, Chinese, Turkish & Japanese dramas plus anime in Hindi/Urdu dub. Full episode lists with direct HubCloud and GDFlix (Instant / Drive) files, checked before they are shown.",
     "authors": [
@@ -299,7 +299,7 @@
   {
     "packageName": "com.kmmovies.skystream",
     "name": "KMMovies",
-    "version": 3,
+    "version": 4,
     "baseUrl": "https://kmmovies.beer",
     "description": "KMMovies (kmmovies.beer, new home of Khatrimaza) — Bollywood, Hollywood, South, Hindi-dubbed and dual-audio movies plus web series. Direct KMCLOUD files (R2 / Google Drive), checked before they are shown. Series play as one file per season.",
     "authors": [
@@ -318,7 +318,7 @@
   {
     "packageName": "com.katdrama.skystream",
     "name": "KatDrama",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://new.katdrama.my",
     "domains": [
       {
@@ -346,7 +346,7 @@
   {
     "packageName": "com.katmoviehd.skystream",
     "name": "KatMovieHD",
-    "version": 14,
+    "version": 15,
     "baseUrl": "https://new.katmoviehd.top",
     "domains": [
       {
@@ -373,7 +373,7 @@
   {
     "packageName": "com.movies4u.skystream",
     "name": "Movies4u",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://new7.movies4u.garden",
     "domains": [
       {
@@ -405,7 +405,7 @@
   {
     "packageName": "com.movieshubhd.skystream",
     "name": "MoviesHubHD",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://www.movieshubhd.com",
     "description": "MoviesHubHD (movieshubhd.com) - the site's catalog (Latest Releases, Trending, Hindi Movies, Top Rated Movies & TV, genres) with direct streams from its player network: Hindi + English tracks, multi-audio, up to 4K, with subtitles where available. Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -424,7 +424,7 @@
   {
     "packageName": "com.net77.skystream",
     "name": "Net77",
-    "version": 5,
+    "version": 6,
     "baseUrl": "https://net77.cc",
     "domains": [
       {
@@ -450,7 +450,7 @@
   {
     "packageName": "com.netmirror.skystream",
     "name": "NetMirror",
-    "version": 12,
+    "version": 13,
     "baseUrl": "https://netmirror.center",
     "description": "NetMirror (netmirror.center) - Netflix-style catalog: Bollywood, Hollywood, Anime and Reality TV, heavy on Hindi content. Direct files per title/episode (up to 1080p) with English subtitles where available. Every link is checked before it is shown; working links come first.",
     "authors": [
@@ -469,7 +469,7 @@
   {
     "packageName": "com.nxsha.skystream",
     "name": "Nxsha",
-    "version": 2,
+    "version": 3,
     "baseUrl": "https://nxsha.space",
     "description": "Nxsha — movies, TV series and anime from nxsha.space: its own home rows (trending, country top 10, latest, top rated, genre and Netflix rows) and search, with the site's multi-server links (Nitro, Citadel, Prism, HubCloud, 4K-Hub, mahalala and more) in every audio track they offer, each link checked before it is shown.",
     "authors": [
@@ -488,7 +488,7 @@
   {
     "packageName": "com.pikahd.skystream",
     "name": "PikaHD",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://new.pikahd.co",
     "domains": [
       {
@@ -516,7 +516,7 @@
   {
     "packageName": "com.play4u.skystream",
     "name": "Play4u",
-    "version": 3,
+    "version": 4,
     "baseUrl": "https://play4u.org",
     "domains": [
       {
@@ -547,7 +547,7 @@
   {
     "packageName": "com.rareanimes.skystream",
     "name": "RareAnimes",
-    "version": 10,
+    "version": 11,
     "baseUrl": "https://www.rareanimes.mov",
     "description": "RareAnimes / Rare Toons India (rareanimes.mov) - Hindi, Tamil, Telugu and Malayalam dubbed anime, cartoons and animated movies. Every audio language an episode has is listed (Hindi, Tamil, Telugu, Untouched NF/CR), played as direct HD files from the site's StreamBeta servers; each link is checked before it is shown.",
     "authors": [
@@ -570,7 +570,7 @@
   {
     "packageName": "com.reelfren.skystream",
     "name": "ReelFren",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://www.reelfren.com",
     "domains": [
       {
@@ -602,7 +602,7 @@
   {
     "packageName": "com.rivestream.plugin",
     "name": "RiveStream",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://rivestream.ru",
     "description": "RiveStream (rivestream.ru) - TMDB-powered catalog of movies and TV shows, streamed from rivestream's server backends (Citadel, Prvibd, River, Kutti, Gbru, HindiSk) plus MhPly, AwsPly, VidPi and HDHub as fallbacks. Hindi audio is listed first, then English, Tamil, Telugu, Urdu, Malayalam and Bengali. Every link is checked before it is shown; working links come first.",
     "authors": [
@@ -626,7 +626,7 @@
   {
     "packageName": "com.ssr.skystream",
     "name": "SSR Movies",
-    "version": 10,
+    "version": 11,
     "baseUrl": "https://ssrmovies.surf",
     "domains": [
       {
@@ -664,7 +664,7 @@
   {
     "packageName": "com.screenscape.skystream",
     "name": "ScreenScape",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://nxsha.space",
     "description": "ScreenScape (screenscape.me) - the site's catalog (Trending, Top 10, Netflix, Prime Video, JioHotstar, Hindi, K-Drama, Anime, Marvel, DC...) with its \"Scape\" server panel: 30+ servers per title (MbPly/MhPly/AwsPly/Citadel Hindi dubs, Nitro multi-audio, Prism, CastVid, 4K-Hub...). Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -688,7 +688,7 @@
   {
     "packageName": "com.subdub.skystream",
     "name": "SubDubAnime",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://www.subdubanime.site",
     "description": "SubDubAnime (subdubanime.site) - Hindi and English dubbed/subbed anime: series, seasons and movies via the Blakite API. Every quality an episode has is offered (up to 1080p), highest first; each link is checked before it is shown.",
     "authors": [
@@ -707,7 +707,7 @@
   {
     "packageName": "com.vidbox.plugin",
     "name": "Vidbox",
-    "version": 7,
+    "version": 8,
     "baseUrl": "https://vidbox.vc",
     "description": "Vidbox (vidbox.vc) - TMDB-powered catalog of movies and TV shows (vidbox uses TMDB ids, so titles match 1:1). Streams come from the Nxsha multi-language servers. Hindi audio is listed first, then English, Tamil, Telugu, Urdu, Malayalam and Bengali. Every link is checked before it is shown; working links come first.",
     "authors": [
@@ -731,7 +731,7 @@
   {
     "packageName": "com.zxcstream.skystream",
     "name": "ZXCStream",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://vidstuck.cc",
     "description": "ZXCStream (zxcstream.com) - the site's catalog (Top 10, Netflix, HBO, Disney+, Apple TV+, Marvel, A24, Blumhouse...) with its ad-free Main Server (vidstuck): Orion (original audio + Hindi dub, up to 1080p), Daedalus and Atlas, with subtitles. Kept under the server's rate limit so the links play.",
     "authors": [
@@ -751,7 +751,7 @@
   {
     "packageName": "com.zenix.skystream",
     "name": "Zenix",
-    "version": 3,
+    "version": 4,
     "baseUrl": "https://zenix.website",
     "description": "Zenix — movies and web series from zenix.website: its own home rows (Top Rated, Top 10 on Netflix, Popular on Hotstar and Prime Video, Trending Now, New Releases) and search, with the site player's Orion links in every audio track it offers (Original, Hindi, Tamil, Telugu, French, Spanish… up to 1080p), each link checked before it is shown.",
     "authors": [
