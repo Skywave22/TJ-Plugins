@@ -626,7 +626,7 @@
     // ─── vidstuck.cc = zxcstream.com's "Main Server" (its own ad-free player) ───
     // zxcstream.com/watch/<type>/<id> embeds vidstuck.cc/embed/... Its player asks the
     // vidstuck backend two things per server:
-    //   POST /backend/andromeda {id,type,server[,s,e], meow: AES(JSON{id,media_type,path[,season,episode]})}  (was /backend/raider) -> { ts, token }
+    //   POST /backend/boobs {id,type,server[,s,e], fuck: AES(JSON{id,media_type,path[,season,episode]})}  (was /backend/andromeda, meow; before that /backend/raider) -> { ts, token }
     //   GET  /backend/servers/<server>?id&type&server&ts&token&title&year&date[...]
     // Field names are obfuscated (map below, from their bundle) and every link comes back
     // CryptoJS-AES encrypted with a fixed passphrase. The backend wants a browser
@@ -879,9 +879,11 @@
         const body = {}; body[F.id] = String(p.id); body[F.type] = p.type; body[F.path] = path;
         const proof = { id: String(p.id), media_type: p.type, path: path };
         if (p.type === "tv") { proof.season = Number(p.s) || 1; proof.episode = Number(p.e) || 1; }
-        body.meow = vsEncrypt(JSON.stringify(proof));
+        // vidstuck's player renamed the proof field meow → fuck when it moved to
+        // /backend/boobs (2026-12); the AES proof itself is unchanged.
+        body.fuck = vsEncrypt(JSON.stringify(proof));
         if (p.type === "tv") { body[F.s] = Number(p.s) || 1; body[F.e] = Number(p.e) || 1; }
-        const r = await vsReq("POST", VS + "/backend/andromeda", JSON.stringify(body));
+        const r = await vsReq("POST", VS + "/backend/boobs", JSON.stringify(body));
         if (!r || Number(r.status) >= 400 || !r.body) return null;
         let tk = null;
         try { tk = JSON.parse(r.body); } catch (_) {}
@@ -907,7 +909,6 @@
                 delete TOKENS[[p.type, p.id, p.s || 0, p.e || 0, path].join(":")];
                 return retried ? null : vsCall(p, info, path, endpoint, dub, true);
             }
-            if (!r2 || Number(r2.status) >= 400 || !r2.body) return null;
             const j = JSON.parse(r2.body);
             if (j && Array.isArray(j.links)) {
                 const dec = await Promise.all(j.links.map(function (l) { return vsDecrypt(l && l.link); }));
