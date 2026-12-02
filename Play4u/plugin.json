@@ -1,0 +1,30 @@
+{
+  "packageName": "com.play4u.skystream",
+  "name": "Play4u",
+  "version": 2,
+  "baseUrl": "https://play4u.org",
+  "domains": [
+    {
+      "name": "play4u.org (primary)",
+      "url": "https://play4u.org"
+    },
+    {
+      "name": "playNu.org",
+      "url": "https://playNu.org"
+    }
+  ],
+  "description": "Play4u (play4u.org) - a curated HD catalogue of Hollywood, Bollywood, Kollywood, Tollywood, Korean and more: movies and series in every audio language the title carries (Hindi, English, Tamil, Telugu, Malayalam, Kannada...), with English subtitles inside the playlist.",
+  "authors": [
+    "TJ-Plugins"
+  ],
+  "languages": [
+    "hi",
+    "en",
+    "ta",
+    "te"
+  ],
+  "categories": [
+    "Movie",
+    "TvSeries"
+  ]
+}
