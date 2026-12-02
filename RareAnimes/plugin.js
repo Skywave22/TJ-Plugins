@@ -299,6 +299,8 @@
     function __ngStrong(why) { return why !== 'timed out' && why !== 'connection failed' && !/verify you are human/i.test(why); }
     function __ngExplain(name, res, t0) {
         if (!res || res.success !== false) return res;
+        // the plugin already diagnosed this precisely (browser-only wall, dead domain, player refusal) - do not replace it
+        if (/refuses every app client|Cloudflare "verify you are human" wall|no plugin can|does not resolve any more|does not resolve/i.test(String(res.message || ''))) return res;
         var recent = __NG.fails.filter(function (f) { return f.t >= t0 && !__ngIsRelayHost(f.host); });
         if (!recent.length) return res;
         var tip = ' Fix: phone Settings → Private DNS → dns.google (Android), or SkyStream Settings → Accounts, Network & Downloads → DNS over HTTPS → On' +
@@ -1312,6 +1314,13 @@
 
             var verified = list.length ? await verifyStreams(list, 2) : [];
             verified = pd.concat(verified);
+            // The player's own CDN refuses data-centre/hosting IP ranges (403) and only phones get
+            // through. When every single source answered that way, say so instead of offering a
+            // link that will never start.
+            var onlyWall = !pd.length && verified.length > 0 &&
+                verified.every(function (st) { return /may not play/.test(String(st.source || '')); });
+            if (onlyWall) return cb({ success: false, errorCode: 'PLAYER_OFFLINE',
+                message: 'RareAnimes player CDN refused every request (HTTP 403): it only serves home/mobile connections, so no plugin can fetch this episode from a data-centre IP (yours may be fine - the app configures nothing extra). Open the RareAnimes website on a phone to watch it.' });
             if (!verified.length) return cb({ success: false, errorCode: 'NO_STREAMS', message: 'All servers for this episode are down right now.' });
             cb({ success: true, data: verified });
         } catch (e) {
@@ -1335,6 +1344,19 @@
         const u = String((s && s.url) || "");
         if (!/^https?:\/\//i.test(u)) return "ok";
         if (/^https:\/\/video-downloads\.googleusercontent\.com\//i.test(u)) return "ok";
+        // pixeldrain ignores Range, so a probe downloads the whole file - only ask for the first
+        // bytes with a HEAD-like GET of the metadata endpoint instead.
+        if (/^https:\/\/pixeldrain\.com\/(api\/file|u)\//i.test(u)) {
+            const id = (u.match(/pixeldrain\.com\/(?:api\/file|u)\/([A-Za-z0-9]+)/) || [])[1] || "";
+            if (!id) return "unknown";
+            try {
+                const m = await __tjDeadline(http_get("https://pixeldrain.com/api/file/" + id + "/info", { "User-Agent": UA }), 8000);
+                if (!m) return "unknown";
+                const st = Number(m.status || 0);
+                if (st >= 400) return st === 403 || st === 429 ? "unknown" : "dead";
+                try { const j = JSON.parse(String(m.body || "{}")); return j && (j.size || j.id) ? "ok" : "dead"; } catch (_) { return "unknown"; }
+            } catch (_) { return "unknown"; }
+        }
         const h = Object.assign({}, s.headers || {}, { "Range": "bytes=0-2047" });
         const r = await __tjDeadline(http_get(u, h), 9000);
         if (!r) return "unknown";

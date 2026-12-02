@@ -1,7 +1,7 @@
 {
   "packageName": "com.play4u.skystream",
   "name": "Play4u",
-  "version": 4,
+  "version": 5,
   "baseUrl": "https://play4u.org",
   "domains": [
     {
