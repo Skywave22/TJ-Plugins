@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 39,
+    "version": 41,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -424,7 +424,7 @@
   {
     "packageName": "com.net77.skystream",
     "name": "Net77",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://net77.cc",
     "domains": [
       {
