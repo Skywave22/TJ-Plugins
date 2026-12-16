@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 54,
+    "version": 55,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -82,7 +82,7 @@
         "url": "https://bingr.st"
       }
     ],
-    "description": "Bingr (bingr.one) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams from all of its servers: Prism (multi-audio: Hindi, Telugu, Tamil, English, French and more, up to 1080p), Edge, Nimbus and Citadel (Hindi/Tamil/Kannada/Telugu dubs), with up to 20 subtitle languages. Hindi first; every link is checked before it is shown.",
+    "description": "Bingr (bingr.ac) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams from all of its servers: Prism (multi-audio: Hindi, Telugu, Tamil, English, French and more, up to 1080p), Edge, Nimbus and Citadel (Hindi/Tamil/Kannada/Telugu dubs), with up to 20 subtitle languages. Hindi first; every link is checked before it is shown.",
     "authors": [
       "TJ-Plugins"
     ],
@@ -290,7 +290,7 @@
   {
     "packageName": "com.kdramamaza.skystream",
     "name": "KDramaMaza",
-    "version": 15,
+    "version": 16,
     "baseUrl": "https://kdramasmaza.net",
     "description": "KDramaMaza (kdramasmaza.net) — Korean, Chinese, Turkish & Japanese dramas plus anime in Hindi/Urdu dub. Full episode lists with direct HubCloud and GDFlix (Instant / Drive) files, checked before they are shown.",
     "authors": [
@@ -309,8 +309,8 @@
   {
     "packageName": "com.kmmovies.skystream",
     "name": "KMMovies",
-    "version": 5,
-    "baseUrl": "https://kmmovies.beer",
+    "version": 6,
+    "baseUrl": "https://kmmovies.boats",
     "description": "KMMovies (kmmovies.beer, new home of Khatrimaza) — Bollywood, Hollywood, South, Hindi-dubbed and dual-audio movies plus web series. Direct KMCLOUD files (R2 / Google Drive), checked before they are shown. Series play as one file per season.",
     "authors": [
       "TJ-Plugins"
@@ -328,7 +328,7 @@
   {
     "packageName": "com.katdrama.skystream",
     "name": "KatDrama",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://new.katdrama.my",
     "domains": [
       {
@@ -356,7 +356,7 @@
   {
     "packageName": "com.katmoviehd.skystream",
     "name": "KatMovieHD",
-    "version": 16,
+    "version": 17,
     "baseUrl": "https://new.katmoviehd.top",
     "domains": [
       {
@@ -383,15 +383,15 @@
   {
     "packageName": "com.movies4u.skystream",
     "name": "Movies4u",
-    "version": 7,
-    "baseUrl": "https://new7.movies4u.garden",
+    "version": 8,
+    "baseUrl": "https://movies4u.fly",
     "domains": [
       {
-        "name": "Movies4u (new7.movies4u.garden)",
-        "url": "https://new7.movies4u.garden"
+        "name": "Movies4u (movies4u.fly)",
+        "url": "https://movies4u.fly"
       }
     ],
-    "description": "Bollywood, Hollywood, Hindi dubbed & South movies, web series, TV shows and K-dramas from Movies4u — multi-audio player plus HubCloud/GDFlix files",
+    "description": "Bollywood, Hollywood, Hindi dubbed & South movies, web series and TV shows from Movies4u (movies4u.fly) — direct G-Direct / HubCloud / GDFlix files via mdrive.sbs",
     "authors": [
       "TJ-Plugins"
     ],
@@ -502,7 +502,7 @@
   {
     "packageName": "com.pikahd.skystream",
     "name": "PikaHD",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://new.pikahd.co",
     "domains": [
       {
@@ -640,7 +640,7 @@
   {
     "packageName": "com.ssr.skystream",
     "name": "SSR Movies",
-    "version": 12,
+    "version": 13,
     "baseUrl": "https://ssrmovies.surf",
     "domains": [
       {
