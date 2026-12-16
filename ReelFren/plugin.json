@@ -1,12 +1,20 @@
 {
   "packageName": "com.reelfren.skystream",
   "name": "ReelFren",
-  "version": 6,
-  "baseUrl": "https://www.reelfren.com",
+  "version": 7,
+  "baseUrl": "https://reelfren.net",
   "domains": [
     {
-      "name": "www.reelfren.com (primary)",
-      "url": "https://www.reelfren.com"
+      "name": "reelfren.net (primary)",
+      "url": "https://reelfren.net"
+    },
+    {
+      "name": "api.reelfren.net (API)",
+      "url": "https://api.reelfren.net"
+    },
+    {
+      "name": "proxy.reelfren.net (API proxy)",
+      "url": "https://proxy.reelfren.net"
     }
   ],
   "description": "Free short dramas (vertical reels) from ReelShort, DramaBox, ShortMax, NetShort, DramaWave, StoryReel, Melolo and 20+ more apps, plus WeTV/iQIYI dramas and anime — with subtitles",

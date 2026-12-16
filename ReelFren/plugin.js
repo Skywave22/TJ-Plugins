@@ -1,16 +1,15 @@
 /*
- * ReelFren — SkyStream plugin (2026-10-19)
- * Site: https://www.reelfren.com — free short dramas (vertical "reels") collected from ~40 apps:
+ * ReelFren — SkyStream plugin (2026-10-19; moved to reelfren.net Dec 2026)
+ * Site: https://reelfren.net — free short dramas (vertical "reels") collected from ~40 apps:
  * ReelShort, DramaBox, ShortMax, NetShort, DramaWave, StoryReel, VibeShort, Melolo, FlareFlow, ...
- * plus WeTV / iQIYI dramas and anime. (The bare domain reelfren.com sits behind a Cloudflare
- * challenge; since Nov 2026 api.reelfren.com does too, so the API is called on
- * www.reelfren.com / proxy.reelfren.com when api.reelfren.com refuses.)
+ * plus WeTV / iQIYI dramas and anime. (reelfren.com is retired. reelfren.net HTML sits behind a
+ * Cloudflare challenge, while api.reelfren.net and proxy.reelfren.net serve the JSON API directly.)
  * Flow:
- *   catalog : api.reelfren.com/api/home?provider=P&category=C&offset=N&lang=en   (one row per app)
- *   search  : api.reelfren.com/api/search?provider=P&q=Q&lang=en&offset=0      (apps in parallel)
- *   load    : www.reelfren.com/drama/P/ID-slug page (Next.js flight data -> detail.videos[]);
- *             if that page is down: api/video?ep=1 -> totalEpisodes
- *   streams : api.reelfren.com/api/video?provider=P&id=ID&ep=N&lang=en&server=1|2&cv=v21
+ *   catalog : api.reelfren.net/api/home?provider=P&category=C&offset=N&lang=en   (one row per app)
+ *   search  : api.reelfren.net/api/search?provider=P&q=Q&lang=en&offset=0      (falls back to live
+ *             /api/home catalog filtering when /api/search returns HTTP 401 Unauthorized)
+ *   load    : reelfren.net/drama/P/ID-slug page if open, else api/video?ep=1 -> totalEpisodes
+ *   streams : api.reelfren.net/api/video?provider=P&id=ID&ep=N&lang=en&server=1|2&cv=v21
  *             -> videoUrl / qualityList (HLS or MP4) + subtitles (SRT/VTT, many languages)
  */
 
@@ -341,15 +340,15 @@
 
     var SITE = (typeof manifest !== 'undefined' && manifest.baseUrl)
         ? String(manifest.baseUrl).replace(/\/+$/, '')
-        : 'https://www.reelfren.com';
-    var API = 'https://api.reelfren.com';
-    var PROXY = 'https://proxy.reelfren.com';
+        : 'https://reelfren.net';
+    var API = 'https://api.reelfren.net';
+    var PROXY = 'https://proxy.reelfren.net';
     var LANG = 'en';
     var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
     // some video CDNs (BlinkDrama, ...) answer 403 to desktop browsers without the site as referer
     var PLAY_HEADERS = {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
-        'Referer': 'https://www.reelfren.com/'
+        'Referer': 'https://reelfren.net/'
     };
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=ReelFren';
     var PROXIED = { anyreel: 1, blinkdrama: 1, dramawave: 1, shortmax: 1, vibeshort: 1 };
@@ -416,12 +415,12 @@
         var r = await withTimeout(http_get(url, h), ms || 15000);
         return { status: Number((r && (r.status || r.statusCode)) || 0), body: String((r && r.body) || '') };
     }
-    // The API answers on three hosts. api.reelfren.com went behind a Cloudflare challenge
-    // (Nov 2026), so a host that answers 403/challenge/no connection/non-JSON is skipped and
-    // the next one is tried; the host that worked is remembered for later calls. A real
-    // provider error (e.g. 502) is the same on every host and is not retried.
-    // (Nov 2026: www.reelfren.com answers 404 for everything and api.reelfren.com 503 - proxy first)
-    var API_HOSTS = [PROXY, 'https://www.reelfren.com', API];
+    // The API is tried on api.reelfren.net, proxy.reelfren.net, then reelfren.net; a host that
+    // answers 403/challenge/no connection/non-JSON is skipped and the next one is tried; the host
+    // that worked is remembered for later calls. A real provider error (e.g. 502/401 JSON) is the
+    // same on every host and is not retried.
+    // (Dec 2026: reelfren.com retired; api.reelfren.net and proxy.reelfren.net both answer 200 JSON)
+    var API_HOSTS = [API, PROXY, 'https://reelfren.net'];
     var apiPick = 0;
     async function getJsonOnce(url, ms) {
         var r, e;
@@ -430,6 +429,7 @@
         var body = String(r.body || '');
         if (r.status !== 200) {
             e = new Error('HTTP ' + (r.status || 'no connection'));
+            if (r.status === 401) e.auth = true;
             // an HTML/empty error page (404 site gone, 503, Cloudflare challenge, ...) is the host's problem;
             // a real provider error comes back as JSON from every host
             e.hostIssue = !r.status || r.status === 403 || r.status === 429 || r.status === 451 || !/^\s*[\[{]/.test(body) || /Just a moment|cf-mitigated|challenge-platform/i.test(body);
@@ -442,7 +442,7 @@
         API_HOSTS.forEach(function (h, i) { if (hi < 0 && url.indexOf(h + '/api/') === 0) hi = i; });
         if (hi < 0) return getJsonOnce(url, ms);
         var path = url.slice(API_HOSTS[hi].length);
-        var order = [hi === API_HOSTS.length - 1 ? apiPick : hi];   // api.reelfren.com = 'any host'; www/proxy asked for explicitly go first
+        var order = [hi === API_HOSTS.length - 1 ? apiPick : hi];   // try requested host first, fall back to the others
         for (var k = 0; k < API_HOSTS.length; k++) if (order.indexOf(k) < 0) order.push(k);
         var err, t0 = Date.now();
         for (var n = 0; n < order.length; n++) {
@@ -519,6 +519,21 @@
     }
 
     // ───────── catalog ─────────
+    var homeCache = { t: 0, items: [] };
+    function cacheHome(lists) {
+        var all = [], seen = {};
+        lists.forEach(function (l) {
+            (l || []).forEach(function (it) {
+                if (!it || !it.provider || !it.id) return;
+                var key = it.provider + ':' + it.id;
+                if (seen[key]) return;
+                seen[key] = 1;
+                all.push(it);
+            });
+        });
+        if (all.length) homeCache = { t: Date.now(), items: all };
+        return all;
+    }
     async function homeRow(row, offset) {
         var j = await getJson(API + '/api/home?' + qs({ provider: row.p, category: row.category, feed: row.feed, offset: offset || 0, lang: LANG }), 12000);
         return (j && j.data) || [];
@@ -527,8 +542,9 @@
         try {
             var lists = await Promise.all(ROWS.map(function (r) { return homeRow(r).catch(function () { return null; }); }));
             if (lists.every(function (l) { return !l; })) {
-                return cb({ success: false, errorCode: 'UNAVAILABLE', message: 'ReelFren is not answering right now (api.reelfren.com). Try again in a minute.' });
+                return cb({ success: false, errorCode: 'UNAVAILABLE', message: 'ReelFren is not answering right now (api.reelfren.net / proxy.reelfren.net). Try again in a minute.' });
             }
+            cacheHome(lists);
             var data = {};
             // Trending (hero carousel): the top picks of the biggest apps, interleaved
             var trend = [], seen = {};
@@ -557,22 +573,41 @@
             var words = normWords(q);
             // all apps in parallel; don't wait for an app that hangs (one being down can take 13 s
             // to fail): answer once 85% of them replied and 2.5 s passed, or after 6 s at the latest
-            var lists = await new Promise(function (resolve) {
-                var res = SEARCH_PROVIDERS.map(function () { return null; }), done = 0, finished = false, t0 = Date.now();
-                function finish() { if (!finished) { finished = true; resolve(res.slice()); } }
-                function check() { if (done >= SEARCH_PROVIDERS.length || (done >= SEARCH_PROVIDERS.length * 0.85 && Date.now() - t0 >= 2500)) finish(); }
-                SEARCH_PROVIDERS.forEach(function (p, i) {
-                    getJson(API + '/api/search?' + qs({ provider: p, q: q, lang: LANG, offset: 0 }), 6000)
-                        .then(function (j) { res[i] = (j && j.data) || []; }, function () {})
-                        .then(function () { done++; check(); });
+            var authBlocked = false;
+            // Probe one provider first; if /api/search requires auth (401 on reelfren.net since Dec 2026),
+            // avoid firing 33 more 401 requests and fall back to filtering the live /api/home catalog.
+            var first = await getJson(API + '/api/search?' + qs({ provider: SEARCH_PROVIDERS[0], q: q, lang: LANG, offset: 0 }), 5000)
+                .then(function (j) { return (j && j.data) || []; }, function (e) { if (e && e.auth) authBlocked = true; return null; });
+            var lists;
+            if (authBlocked) {
+                var pool = (homeCache.items.length && Date.now() - homeCache.t < 15 * 60000)
+                    ? homeCache.items
+                    : cacheHome(await Promise.all(ROWS.map(function (r) { return homeRow(r).catch(function () { return null; }); })));
+                lists = [pool.filter(function (it) {
+                    var t = ' ' + normWords(it.title + ' ' + (it.intro || '') + ' ' + pname(it.provider)).join(' ') + ' ';
+                    return words.some(function (w) { return t.indexOf(' ' + w) >= 0; });
+                })];
+                if (!pool.length) throw new Error('ReelFren search requires login (HTTP 401) and the home catalog is unavailable right now.');
+            } else {
+                lists = await new Promise(function (resolve) {
+                    var res = SEARCH_PROVIDERS.map(function () { return null; }), done = 1, finished = false, t0 = Date.now();
+                    res[0] = first;
+                    function finish() { if (!finished) { finished = true; resolve(res.slice()); } }
+                    function check() { if (done >= SEARCH_PROVIDERS.length || (done >= SEARCH_PROVIDERS.length * 0.85 && Date.now() - t0 >= 2500)) finish(); }
+                    SEARCH_PROVIDERS.slice(1).forEach(function (p, i) {
+                        getJson(API + '/api/search?' + qs({ provider: p, q: q, lang: LANG, offset: 0 }), 6000)
+                            .then(function (j) { res[i + 1] = (j && j.data) || []; }, function () {})
+                            .then(function () { done++; check(); });
+                    });
+                    setTimeout(check, 2600);
+                    setTimeout(finish, 6000);
                 });
-                setTimeout(check, 2600);
-                setTimeout(finish, 6000);
-            });
-            if (lists.every(function (l) { return l === null; })) throw new Error('ReelFren search is not answering right now.');
+                if (lists.every(function (l) { return l === null; })) throw new Error('ReelFren search is not answering right now.');
+            }
             // best matches first: every query word in the title, then the rest; apps interleaved
             var strong = [], weak = [], seen = {};
-            for (var k = 0; k < 40; k++) {
+            var limit = authBlocked ? lists[0].length : 40;
+            for (var k = 0; k < limit; k++) {
                 lists.forEach(function (l) {
                     var it = l && l[k];
                     if (!it) return;
@@ -619,9 +654,13 @@
             var pageUrl = SITE + '/drama/' + it.p + '/' + slugify(it.id, it.meta.t || (it.slug.indexOf('-') > 0 ? '' : '')) + '?lang=' + LANG;
             if (it.slug.indexOf('-') > 0) pageUrl = SITE + '/drama/' + it.p + '/' + it.slug + '?lang=' + LANG;
             var detail = null;
+            // reelfren.net HTML pages sit behind a Cloudflare challenge, so skip the HTML fetch when
+            // episode count is already known from the item metadata (falls back straight to /api/video).
             try {
-                var r = await fetchRaw(pageUrl, { 'Accept': 'text/html' }, 15000);
-                if (r.status === 200) detail = flightDetail(r.body);
+                if (!it.meta.n) {
+                    var r = await fetchRaw(pageUrl, { 'Accept': 'text/html' }, 6000);
+                    if (r.status === 200) detail = flightDetail(r.body);
+                }
             } catch (_) {}
             var title = cleanTitle((detail && detail.title) || it.meta.t || it.slug.replace(/^[^-]+-?/, '').replace(/-/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }));
             var cover = (detail && detail.cover) || it.meta.c || PLACEHOLDER;
@@ -630,12 +669,12 @@
                 var avail = detail.videos.filter(function (v) { return v.available !== false; });
                 (avail.length ? avail : detail.videos).forEach(function (v) { eps.push(Number(v.episode)); });
             }
-            var total = (detail && detail.episodes) || 0;
+            var total = (detail && detail.episodes) || it.meta.n || 0;
             if (!eps.length) {
                 // drama page down for this app: ask the player API how many episodes there are
                 var info = null;
                 try { info = await videoInfo(it.p, it.id, 1, '1'); } catch (_) {
-                    try { info = await videoInfo(it.p, it.id, 1, '1', SITE); } catch (__) {}
+                    try { info = await videoInfo(it.p, it.id, 1, '1', PROXY); } catch (__) {}
                 }
                 total = Math.max(total, (info && info.totalEpisodes) || 0, it.meta.n || 0);
                 if (!total && info) total = 1;
@@ -690,7 +729,7 @@
             var it = parseItemUrl(url);
             if (!it) return cb({ success: false, errorCode: 'BAD_URL', message: 'Unrecognized ReelFren episode: ' + url });
             var ep = it.ep || 1;
-            // api.reelfren.com server 1, the website's copy and server 2 at the same time (a provider
+            // api.reelfren.net server 1, proxy.reelfren.net server 1, and server 2 at the same time (a provider
             // that is down takes ~13 s to fail); server 1 answers are preferred when both arrive
             var tries = [[API_HOSTS[0], '1'], [API_HOSTS[1], '1'], [API_HOSTS[0], '2']];
             var lastErr = '';
