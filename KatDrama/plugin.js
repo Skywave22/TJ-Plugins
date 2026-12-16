@@ -9,7 +9,7 @@
  *   search  : /__data.json?x-sveltekit-invalidated=01&q=QUERY
  *   load    : /[slug]/__data.json -> post_content HTML -> kmhd play/file + gdflix direct
  *   watch   : links.kmhd.me/play/__data.json?id=PLAY_ID -> info:{FILE_ID:{name, streamtape_res, streamwish_res}}
- *   download: gdflix.dev / gd.kmhd.eu / hubcloud.ist resolvers (updated hosts)
+ *   download: gdflix.dev / gd.kmhd.eu / hubcloud.mov resolvers (updated hosts)
  */
 
 (function (__ngRawGet, __ngRawPost) {
@@ -352,8 +352,8 @@
 
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=KatDrama';
 
-    var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new11.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
+    var HUBCLOUD_HOST = 'hubcloud.mov';
+    var GDFLIX_HOST = 'new12.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
     var GD_KEY = 'acbe2066696a1d44345698deb3d9ebf9ae9bbdfd';
 
     // Working hosts: StreamTape, StreamWish, HubCloud, GDFlix (GDFlix kept as fallback for titles that only have GDFlix)

@@ -1,12 +1,16 @@
 {
   "packageName": "com.ssr.skystream",
   "name": "SSR Movies",
-  "version": 13,
+  "version": 14,
   "baseUrl": "https://ssrmovies.surf",
   "domains": [
     {
       "name": "SSRMovies (ssrmovies.surf)",
       "url": "https://ssrmovies.surf"
+    },
+    {
+      "name": "SSRMovies (site7.ssrmovies.page)",
+      "url": "https://site7.ssrmovies.page"
     },
     {
       "name": "SSRMovies (ssrmovies.games)",

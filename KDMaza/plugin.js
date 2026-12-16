@@ -338,7 +338,7 @@
     //  one .episode-row per episode with HubCloud + GDFlix host
     //  links, both resolvable in-plugin to direct files:
     //
-    //    hubcloud.ist/drive/ID -> gamerxyt hubcloud.php -> signed
+    //    hubcloud.mov/drive/ID -> gamerxyt hubcloud.php -> signed
     //      *.r2.cloudflarestorage.com direct file (+ pixeldrain fallback)
     //    new4.gdflix.io/file/ID -> POST {action:direct} -> drive.google id
     //      -> usercontent confirm form -> direct file (206 ranged)
@@ -360,11 +360,11 @@
     // to the new one, and a 302 on a POST yields an HTML redirect page
     // instead of the JSON the resolver expects — which silently killed
     // every GDFlix link. Pin the CURRENT hosts here.
-    //   hubcloud.cx  -> 302 -> hubcloud.ist
+    //   hubcloud.cx  -> 302 -> hubcloud.mov
     //   gdflix.dev   -> 302 -> new4.gdflix.io
     //   new3.gdflix.io -> 302 -> new4.gdflix.io
-    const HUBCLOUD_HOST = "hubcloud.ist";
-    const GDFLIX_HOST   = "new11.gdflix.io";
+    const HUBCLOUD_HOST = "hubcloud.mov";
+    const GDFLIX_HOST   = "new12.gdflix.io";
     const HUB = "kdramasmaza.com.pk";
 
     const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";

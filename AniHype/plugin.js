@@ -351,6 +351,7 @@
     const VIDRIFT = "https://embed.vidrift.net";
     const ANIMETV = "https://embed.animetvplus.site";
     const MIKAZA = "https://mikaza.buzz";
+    const VIDLY = "https://vidly.pro";
     const KATANA_PAGES = ["https://bingr.ac/watch/anime/{id}/{ep}", "https://bingr.st/watch/anime/{id}/{ep}", "https://embed.filmu.in/anime/{id}/{ep}/1"];
 
     // ─────────────────────────── helpers ───────────────────────────
@@ -808,21 +809,57 @@
         } catch (_) {}
     }
 
-    // Mikaza: Hindi dub as a direct MP4
+    // Vidly (vidly.pro — target of embed.filmu.in redirect): direct HLS master playlist
+    async function vidly(id, ep) {
+        const page = VIDLY + "/anime/" + id + "/" + ep;
+        const r = await get(page, { "Accept": "text/html,*/*", "Referer": VIDLY + "/" }, 12000);
+        if (st(r) !== 200) return [];
+        const raw = String(r.body || "").match(/https?:\/\/[^"'\s<>\\]+\.m3u8[^"'\s<>\\]*/g) || [];
+        const seen = {}, out = [];
+        for (let i = 0; i < raw.length && out.length < 2; i++) {
+            const u = raw[i].replace(/\\u0026/g, "&").replace(/\\+$/, "");
+            if (seen[u]) continue;
+            seen[u] = 1;
+            const dub = /\/v\/dub\//i.test(u);
+            out.push({
+                url: u, server: "Vidly", lang: dub ? "English Dub" : "Japanese · English Sub",
+                quality: "1080p", rank: 1080, order: dub ? 1.5 : 0.5,
+                headers: { "User-Agent": UA, "Referer": VIDLY + "/", "Origin": VIDLY }, subtitles: []
+            });
+        }
+        return out;
+    }
+
+    // Mikaza: haiku (Hindi dub) + kira/naoka (Sub/Dub HLS, Dec 2026)
+    async function mikazaOne(provider, id, ep, lang, label, order) {
+        try {
+            const embed = MIKAZA + "/embed/" + provider + "/ani/" + id + "/" + ep + "/" + lang;
+            const r = await get(embed, { "Accept": "text/html,*/*", "Referer": BASE + "/" }, 12000);
+            const res = (String(r.body || "").match(/resolve\s*:\s*"([^"]+)"/) || [])[1];
+            if (!res) return null;
+            const r2 = await get(abs(res.replace(/\\\//g, "/").replace(/\\u0026/g, "&"), MIKAZA), { "Accept": "application/json", "Referer": embed }, 14000);
+            let j; try { j = JSON.parse(String(r2.body || "")); } catch (_) { return null; }
+            if (!j || !j.src) return null;
+            if (lang === "hin") {
+                const got = j.source && j.source.resolvedLanguage ? String(j.source.resolvedLanguage) : "hin";
+                if (/^(ja|jp|jpn|en|eng)/i.test(got)) return null;
+            }
+            const subs = (j.tracks || []).filter(function (t) { return t && (t.src || t.url || t.file); }).map(function (t) {
+                return { url: abs(t.src || t.url || t.file, MIKAZA), label: t.label || t.lang || "Subtitle", lang: t.srclang || t.lang || "" };
+            });
+            const src = abs(j.src, MIKAZA);
+            const headers = src.indexOf(MIKAZA) === 0 ? { "User-Agent": UA, "Referer": MIKAZA + "/" } : {};
+            return { url: src, server: "Mikaza (" + provider + ")", lang: label, quality: "Auto", rank: 720, order: order, headers: headers, subtitles: subs };
+        } catch (_) { return null; }
+    }
     async function mikaza(id, ep) {
-        const embed = MIKAZA + "/embed/haiku/ani/" + id + "/" + ep + "/hin";
-        const r = await get(embed, { "Accept": "text/html,*/*", "Referer": BASE + "/" }, 12000);
-        const res = (String(r.body || "").match(/resolve\s*:\s*"([^"]+)"/) || [])[1];
-        if (!res) return [];
-        const r2 = await get(abs(res.replace(/\\\//g, "/").replace(/\\u0026/g, "&"), MIKAZA), { "Accept": "application/json", "Referer": embed }, 14000);
-        let j; try { j = JSON.parse(String(r2.body || "")); } catch (_) { return []; }
-        if (!j || !j.src) return [];
-        const got = j.source && j.source.resolvedLanguage ? String(j.source.resolvedLanguage) : "hin";
-        if (/^(ja|jp|jpn|en|eng)/i.test(got)) return [];
-        const subs = (j.tracks || []).filter(function (t) { return t && (t.src || t.url || t.file); }).map(function (t) {
-            return { url: abs(t.src || t.url || t.file, MIKAZA), label: t.label || t.lang || "Subtitle", lang: t.srclang || t.lang || "" };
-        });
-        return [{ url: abs(j.src, MIKAZA), server: "Mikaza", lang: "Hindi Dub", quality: "Auto", rank: 720, order: 3.5, headers: {}, subtitles: subs }];
+        const res = await Promise.all([
+            mikazaOne("haiku", id, ep, "hin", "Hindi Dub", 3.5),
+            mikazaOne("kira", id, ep, "sub", "Sub", 3.6),
+            mikazaOne("kira", id, ep, "dub", "Dub", 3.7),
+            mikazaOne("naoka", id, ep, "sub", "Sub", 3.8)
+        ]);
+        return res.filter(Boolean);
     }
 
     function epOf(url) {
@@ -844,17 +881,18 @@
             const parts = await Promise.all([
                 safe(tryEmbed(p.id, p.ep, "sub")),
                 safe(tryEmbed(p.id, p.ep, "dub")),
+                safe(vidly(p.id, p.ep)),
                 safe(katana(p.id, p.ep)),
                 safe(uqload(p.id, p.ep)),
                 safe(orion(p.id, p.ep)),
                 safe(mikaza(p.id, p.ep))
             ]);
-            await orionSubs(parts[4]);
+            await orionSubs(parts[5]);
             let cands = [];
             parts.forEach(function (l) { cands = cands.concat(l || []); });
             const seen = {};
             cands = cands.filter(function (c) { if (!c || !c.url || seen[c.url]) return false; seen[c.url] = 1; return true; });
-            if (!cands.length) return cb({ success: false, errorCode: "NO_STREAMS", message: "None of AniHype's six servers has " + (p.ep === 1 ? "this title" : "episode " + p.ep) + " yet. New movies and episodes usually appear a few hours to a few weeks after release." });
+            if (!cands.length) return cb({ success: false, errorCode: "NO_STREAMS", message: "None of AniHype's servers has " + (p.ep === 1 ? "this title" : "episode " + p.ep) + " yet. New movies and episodes usually appear a few hours to a few weeks after release." });
             cands.sort(function (a, b) { return (a.order - b.order) || (b.rank - a.rank); });
             const list = cands.map(function (c) {
                 const label = c.server + " · " + c.lang + (c.quality && c.quality !== "Auto" ? " · " + c.quality : "") + (c.hevc ? " · HEVC" : "");

@@ -333,6 +333,7 @@
     //             Flux, Pulse, Volt. All links are plain HLS that play without special headers.
 
     const BASE = "https://bingr.ac";
+    const VIDLY = "https://vidly.pro";
     const TMDB = "https://api.themoviedb.org/3";
     const IMG = "https://image.tmdb.org/t/p";
     const KEY = "439c478a771f35c05022f9feabcca01c"; // repo-wide public TMDB key
@@ -756,22 +757,83 @@
         });
     }
 
+    // Vidly (vidly.pro) is Bingr's companion player (loads bingr.st/u/script.js) and serves
+    // signed multi-audio HLS master playlists directly in SSR HTML without a CF challenge.
+    async function vidlyStreams(p) {
+        try {
+            const page = VIDLY + (p.type === "tv"
+                ? "/tv/" + p.id + "/" + (p.s || 1) + "/" + (p.e || 1)
+                : "/movie/" + p.id);
+            const r = await withTimeout(http_get(page, { "User-Agent": UA, "Referer": VIDLY + "/", "Accept": "text/html,*/*" }), 15000);
+            if (!r || Number(r.status || r.statusCode) !== 200) return [];
+            const html = String(r.body || "");
+            const raw = html.match(/https?:\/\/[^"'\s<>\\]+\.m3u8[^"'\s<>\\]*/g) || [];
+            const urls = [], seen = {};
+            raw.forEach(function (u) {
+                const c = u.replace(/\\u0026/g, "&").replace(/\\+$/, "");
+                if (!seen[c]) { seen[c] = 1; urls.push(c); }
+            });
+            if (!urls.length) return [];
+            const headers = { "User-Agent": UA, "Referer": VIDLY + "/", "Origin": VIDLY };
+            const out = [];
+            for (let i = 0; i < Math.min(urls.length, 3); i++) {
+                let langs = [], maxQ = 0;
+                try {
+                    const pr = await withTimeout(http_get(urls[i], headers), 10000);
+                    const m3u8 = String((pr && pr.body) || "");
+                    if (/^#EXTM3U/.test(m3u8.trim())) {
+                        m3u8.replace(/TYPE=AUDIO[^,\n]*(?:,[^,\n]*)*NAME="([^"]+)"/gi, function (_, n) {
+                            if (langs.indexOf(n) < 0) langs.push(n);
+                            return _;
+                        });
+                        m3u8.replace(/RESOLUTION=\d+x(\d+)/gi, function (_, h) {
+                            const v = parseInt(h, 10) || 0;
+                            if (v > maxQ) maxQ = v;
+                            return _;
+                        });
+                    }
+                } catch (_) {}
+                const hasHi = langs.some(function (l) { return /hindi/i.test(l); });
+                const q = maxQ >= 2160 ? "4K" : (maxQ ? maxQ + "p" : "Auto");
+                const langTag = langs.length > 1
+                    ? "Multi-audio (" + langs.slice(0, 4).join(", ") + (langs.length > 4 ? " +" + (langs.length - 4) : "") + ")"
+                    : (langs[0] || "Original");
+                out.push({
+                    url: urls[i],
+                    source: "Vidly · " + langTag + (q !== "Auto" ? " · " + q : ""),
+                    quality: q,
+                    headers: headers,
+                    subtitles: [],
+                    lang: hasHi ? "Hindi" : (langs.length > 1 ? "Multi" : (langs[0] || "Original")),
+                    rank: maxQ || 1080
+                });
+            }
+            return out;
+        } catch (_) { return []; }
+    }
+
     async function loadStreams(url, cb) {
         try {
             const p = parseUrl(url);
             if (!p) return cb({ success: false, errorCode: "BAD_URL", message: "Unrecognized Bingr url" });
             if (p.type === "tv" && !p.s) { p.s = 1; p.e = 1; }
 
-            const sess = await bingrSession(p);
-            if (!sess.token && !sess.first) return cb({ success: false, errorCode: "NO_STREAMS", message: "Bingr has no player for this " + (p.type === "tv" ? "episode" : "movie") + "." });
+            // Dec 2026: bingr.ac/watch/* sits behind Cloudflare Turnstile, while Bingr's companion
+            // player (vidly.pro) serves the multi-audio HLS playlist directly. Try Vidly first and
+            // fall back to bingrSession() if Vidly has no entry for this title.
+            let cands = await vidlyStreams(p);
+            if (!cands.length) {
+                const sess = await bingrSession(p);
+                if (!sess.token && !sess.first) return cb({ success: false, errorCode: "NO_STREAMS", message: "Bingr has no player for this " + (p.type === "tv" ? "episode" : "movie") + "." });
 
-            const firstId = sess.first && sess.first.provider ? sess.first.provider.id : "";
-            const others = sess.servers.filter(function (s) { return s && s.id && s.id !== firstId; });
-            const results = await Promise.all(others.map(function (s) {
-                return bingrServer(p, sess, s.id).then(function (j) { return toStreams(j, s.label); }).catch(function () { return []; });
-            }));
-            let cands = toStreams(sess.first);
-            results.forEach(function (l) { cands = cands.concat(l); });
+                const firstId = sess.first && sess.first.provider ? sess.first.provider.id : "";
+                const others = sess.servers.filter(function (s) { return s && s.id && s.id !== firstId; });
+                const results = await Promise.all(others.map(function (s) {
+                    return bingrServer(p, sess, s.id).then(function (j) { return toStreams(j, s.label); }).catch(function () { return []; });
+                }));
+                cands = toStreams(sess.first);
+                results.forEach(function (l) { cands = cands.concat(l); });
+            }
             const seen = {};
             cands = cands.filter(function (c) { if (seen[c.url]) return false; seen[c.url] = 1; return true; });
             if (!cands.length) return cb({ success: false, errorCode: "NO_STREAMS", message: "No Bingr server has this " + (p.type === "tv" ? "episode" : "movie") + " right now." });

@@ -6,7 +6,7 @@
  * Flow:
  *   catalog  : WordPress REST API (/wp-json/wp/v2/posts)
  *   streams  : secure.linkszilla.top/view/<ID> -> 302 -> mirror list page, then
- *                hubcloud.ist/drive/ID  -> gamerxyt hubcloud.php -> signed R2 file
+ *                hubcloud.mov/drive/ID  -> gamerxyt hubcloud.php -> signed R2 file
  *                new4.gdflix.io/file/ID -> POST {action:direct|instant} -> direct file
  *                watch-online.mom       -> DEAD (ad interstitial, no player)
  *
@@ -357,11 +357,11 @@
     // These rotate constantly. The old hosts still answer, but only with
     // a 302, and a 302 on a POST returns an HTML redirect page instead of
     // the JSON the resolver needs — so pin the CURRENT hosts.
-    //   hubcloud.cx    -> 302 -> hubcloud.ist
+    //   hubcloud.cx    -> 302 -> hubcloud.mov
     //   gdflix.dev     -> 302 -> new4.gdflix.io
     //   new3.gdflix.io -> 302 -> new4.gdflix.io
-    var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new11.gdflix.io';
+    var HUBCLOUD_HOST = 'hubcloud.mov';
+    var GDFLIX_HOST = 'new12.gdflix.io';
     var GD_KEY = 'acbe2066696a1d44345698deb3d9ebf9ae9bbdfd';
 
     // WP category ids (verified against the live API)
@@ -750,7 +750,7 @@
     }
 
     // ── HubCloud ────────────────────────────────────────────────────────
-    // hubcloud.ist/drive/<ID> exposes a #download anchor pointing at
+    // hubcloud.mov/drive/<ID> exposes a #download anchor pointing at
     // gamerxyt.com/hubcloud.php?host=hubcloud&id=<ID>&token=<...>, which
     // serves a signed *.r2.cloudflarestorage.com URL plus pixeldrain
     // fallbacks. Pure GET chain, so it resolves fine from the JS runtime.

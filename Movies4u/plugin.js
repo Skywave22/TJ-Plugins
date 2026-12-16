@@ -345,8 +345,8 @@
     var DOMAINS_JSON = '';   // upstream phisher98 map went 404 and TJ-Plugins has none yet - no live domain to switch to
     var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=Movies4u';
-    var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new11.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
+    var HUBCLOUD_HOST = 'hubcloud.mov';
+    var GDFLIX_HOST = 'new12.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
 
     var ROWS = [
         { name: 'Latest Uploads',     slug: null },

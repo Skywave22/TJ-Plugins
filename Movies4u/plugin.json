@@ -1,7 +1,7 @@
 {
   "packageName": "com.movies4u.skystream",
   "name": "Movies4u",
-  "version": 8,
+  "version": 9,
   "baseUrl": "https://movies4u.fly",
   "domains": [
     {
