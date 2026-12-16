@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 55,
+    "version": 56,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -48,9 +48,9 @@
   {
     "packageName": "com.anihype.skystream",
     "name": "AniHype",
-    "version": 5,
+    "version": 6,
     "baseUrl": "https://anihype.sbs",
-    "description": "AniHype (anihype.sbs) - anime with the site's rows (Trending, Airing now, Latest releases, Most popular, Highest rated, Top rated this year, Coming soon, Movies, Action, Fantasy, Romance, Comedy, Sci-Fi, All-time favourites), search and episode titles. Streams from all six of its servers: TryEmbed (Sub + English Dub, 1080p), Katana (Sub, 1080p), Uqload (Japanese + English audio), Orion (Japanese, English, Hindi, Tamil, Telugu, Malayalam, Kannada, French - HEVC) and Mikaza (Hindi Dub), with English subtitles. Every link is checked before it is shown.",
+    "description": "AniHype (anihype.sbs) - anime with the site's rows (Trending, Airing now, Latest releases, Most popular, Highest rated, Top rated this year, Coming soon, Movies, Action, Fantasy, Romance, Comedy, Sci-Fi, All-time favourites), search and episode titles. Streams from Vidly (1080p HLS + subtitles), Mikaza (Kira/Naoka Sub & Dub + Haiku Hindi Dub), TryEmbed, Katana, Uqload and Orion. Every link is checked before it is shown.",
     "authors": [
       "TJ-Plugins"
     ],
@@ -70,7 +70,7 @@
   {
     "packageName": "com.bingr.skystream",
     "name": "Bingr",
-    "version": 5,
+    "version": 6,
     "baseUrl": "https://bingr.ac",
     "domains": [
       {
@@ -82,7 +82,7 @@
         "url": "https://bingr.st"
       }
     ],
-    "description": "Bingr (bingr.ac) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams from all of its servers: Prism (multi-audio: Hindi, Telugu, Tamil, English, French and more, up to 1080p), Edge, Nimbus and Citadel (Hindi/Tamil/Kannada/Telugu dubs), with up to 20 subtitle languages. Hindi first; every link is checked before it is shown.",
+    "description": "Bingr (bingr.ac) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams via Bingr's companion player Vidly (vidly.pro — multi-audio HLS with Hindi/English/international tracks and subtitles, up to 1080p) with fallback to Bingr's Prism/Edge/Nimbus/Citadel servers. Every link is checked before it is shown.",
     "authors": [
       "TJ-Plugins"
     ],
@@ -290,7 +290,7 @@
   {
     "packageName": "com.kdramamaza.skystream",
     "name": "KDramaMaza",
-    "version": 16,
+    "version": 17,
     "baseUrl": "https://kdramasmaza.net",
     "description": "KDramaMaza (kdramasmaza.net) — Korean, Chinese, Turkish & Japanese dramas plus anime in Hindi/Urdu dub. Full episode lists with direct HubCloud and GDFlix (Instant / Drive) files, checked before they are shown.",
     "authors": [
@@ -328,7 +328,7 @@
   {
     "packageName": "com.katdrama.skystream",
     "name": "KatDrama",
-    "version": 7,
+    "version": 8,
     "baseUrl": "https://new.katdrama.my",
     "domains": [
       {
@@ -356,7 +356,7 @@
   {
     "packageName": "com.katmoviehd.skystream",
     "name": "KatMovieHD",
-    "version": 17,
+    "version": 18,
     "baseUrl": "https://new.katmoviehd.top",
     "domains": [
       {
@@ -383,7 +383,7 @@
   {
     "packageName": "com.movies4u.skystream",
     "name": "Movies4u",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://movies4u.fly",
     "domains": [
       {
@@ -502,7 +502,7 @@
   {
     "packageName": "com.pikahd.skystream",
     "name": "PikaHD",
-    "version": 9,
+    "version": 10,
     "baseUrl": "https://new.pikahd.co",
     "domains": [
       {
@@ -648,12 +648,16 @@
   {
     "packageName": "com.ssr.skystream",
     "name": "SSR Movies",
-    "version": 13,
+    "version": 14,
     "baseUrl": "https://ssrmovies.surf",
     "domains": [
       {
         "name": "SSRMovies (ssrmovies.surf)",
         "url": "https://ssrmovies.surf"
+      },
+      {
+        "name": "SSRMovies (site7.ssrmovies.page)",
+        "url": "https://site7.ssrmovies.page"
       },
       {
         "name": "SSRMovies (ssrmovies.games)",
