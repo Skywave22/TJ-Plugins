@@ -2,8 +2,8 @@
   {
     "packageName": "com.movies321uk.skystream",
     "name": "321Movies UK",
-    "version": 9,
-    "baseUrl": "https://321movies.xyz",
+    "version": 10,
+    "baseUrl": "https://321movies.pro",
     "description": "321Movies UK — movies & TV series from 321movies.xyz (the new home of 321movies.co.uk; TMDB catalog). Real HLS sources from the site's own player (Cascade, StreamAggregator, Surge, Movy…), each probed before it is offered; Hindi audio first.",
     "authors": [
       "TJ-Plugins"
@@ -21,7 +21,7 @@
   {
     "packageName": "com.allinone.tjplugins",
     "name": "All-in-one",
-    "version": 50,
+    "version": 54,
     "baseUrl": "https://github.com/Skywave22/TJ-Plugins",
     "description": "Every TJ-Plugins source in one: merged home rows, one search across 23 sites, and every working link for a title collected from all sites that have it (movies, series, Hindi dubbed, anime, K-drama, Hindi serials).",
     "authors": [
@@ -48,7 +48,7 @@
   {
     "packageName": "com.anihype.skystream",
     "name": "AniHype",
-    "version": 4,
+    "version": 5,
     "baseUrl": "https://anihype.sbs",
     "description": "AniHype (anihype.sbs) - anime with the site's rows (Trending, Airing now, Latest releases, Most popular, Highest rated, Top rated this year, Coming soon, Movies, Action, Fantasy, Romance, Comedy, Sci-Fi, All-time favourites), search and episode titles. Streams from all six of its servers: TryEmbed (Sub + English Dub, 1080p), Katana (Sub, 1080p), Uqload (Japanese + English audio), Orion (Japanese, English, Hindi, Tamil, Telugu, Malayalam, Kannada, French - HEVC) and Mikaza (Hindi Dub), with English subtitles. Every link is checked before it is shown.",
     "authors": [
@@ -70,8 +70,18 @@
   {
     "packageName": "com.bingr.skystream",
     "name": "Bingr",
-    "version": 4,
-    "baseUrl": "https://bingr.one",
+    "version": 5,
+    "baseUrl": "https://bingr.ac",
+    "domains": [
+      {
+        "name": "bingr.ac (primary)",
+        "url": "https://bingr.ac"
+      },
+      {
+        "name": "bingr.st (mirror)",
+        "url": "https://bingr.st"
+      }
+    ],
     "description": "Bingr (bingr.one) - movies, TV shows and anime with the site's home rows (Trending, Popular, Top Rated, Action, Horror, Crime & Thriller, Sci-Fi, Romance, Comedy, Anime, Hindi). Streams from all of its servers: Prism (multi-audio: Hindi, Telugu, Tamil, English, French and more, up to 1080p), Edge, Nimbus and Citadel (Hindi/Tamil/Kannada/Telugu dubs), with up to 20 subtitle languages. Hindi first; every link is checked before it is shown.",
     "authors": [
       "TJ-Plugins"
@@ -159,7 +169,7 @@
   {
     "packageName": "com.cinezo.skystream",
     "name": "Cinezo",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://cinezo.gd",
     "description": "Cinezo (cinezo.gd, formerly cinezo.net) - the site's catalog (Trending, Hot Today, Popular, In Theaters, On Air, Top Rated, Netflix, Prime, HBO, Disney+, Apple TV+, Hindi, genres) with direct streams from its VidNest and ScreenScape servers: Hindi dubs, multi-audio, English, up to 4K, with subtitles. Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -373,7 +383,7 @@
   {
     "packageName": "com.movies4u.skystream",
     "name": "Movies4u",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://new7.movies4u.garden",
     "domains": [
       {
@@ -405,7 +415,7 @@
   {
     "packageName": "com.movieshubhd.skystream",
     "name": "MoviesHubHD",
-    "version": 6,
+    "version": 7,
     "baseUrl": "https://www.movieshubhd.com",
     "description": "MoviesHubHD (movieshubhd.com) - the site's catalog (Latest Releases, Trending, Hindi Movies, Top Rated Movies & TV, genres) with direct streams from its player network: Hindi + English tracks, multi-audio, up to 4K, with subtitles where available. Hindi first; every link is checked before it is shown.",
     "authors": [
@@ -424,12 +434,16 @@
   {
     "packageName": "com.net77.skystream",
     "name": "Net77",
-    "version": 7,
-    "baseUrl": "https://net77.cc",
+    "version": 8,
+    "baseUrl": "https://net11.cc",
     "domains": [
       {
-        "name": "net77.cc (primary)",
-        "url": "https://net77.cc"
+        "name": "net11.cc (primary)",
+        "url": "https://net11.cc"
+      },
+      {
+        "name": "net89.cc (app mirror)",
+        "url": "https://net89.cc"
       }
     ],
     "description": "Net77 (net77.cc, the original NetMirror) - Netflix, Prime Video and JioHotstar catalogs: Hollywood, Bollywood, Hindi dubbed, K-Drama, anime and more. 1080p / 720p / 480p HLS in every audio language the title has (Hindi, English, Tamil, Telugu, Korean, Japanese...) with English subtitles.",
@@ -450,8 +464,8 @@
   {
     "packageName": "com.netmirror.skystream",
     "name": "NetMirror",
-    "version": 14,
-    "baseUrl": "https://netmirror.center",
+    "version": 15,
+    "baseUrl": "https://netmirror.fast",
     "description": "NetMirror (netmirror.center) - Netflix-style catalog: Bollywood, Hollywood, Anime and Reality TV, heavy on Hindi content. Direct files per title/episode (up to 1080p) with English subtitles where available. Every link is checked before it is shown; working links come first.",
     "authors": [
       "TJ-Plugins"
@@ -516,7 +530,7 @@
   {
     "packageName": "com.play4u.skystream",
     "name": "Play4u",
-    "version": 5,
+    "version": 6,
     "baseUrl": "https://play4u.org",
     "domains": [
       {
@@ -731,7 +745,7 @@
   {
     "packageName": "com.zxcstream.skystream",
     "name": "ZXCStream",
-    "version": 8,
+    "version": 9,
     "baseUrl": "https://vidstuck.cc",
     "description": "ZXCStream (zxcstream.com) - the site's catalog (Top 10, Netflix, HBO, Disney+, Apple TV+, Marvel, A24, Blumhouse...) with its ad-free Main Server (vidstuck): Orion (original audio + Hindi dub, up to 1080p), Daedalus and Atlas, with subtitles. Kept under the server's rate limit so the links play.",
     "authors": [
