@@ -361,7 +361,7 @@
     //   gdflix.dev     -> 302 -> new4.gdflix.io
     //   new3.gdflix.io -> 302 -> new4.gdflix.io
     var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new4.gdflix.io';
+    var GDFLIX_HOST = 'new11.gdflix.io';
     var GD_KEY = 'acbe2066696a1d44345698deb3d9ebf9ae9bbdfd';
 
     // WP category ids (verified against the live API)
@@ -802,11 +802,13 @@
                 var d2 = await withTimeout(getText(dl, pageUrl), 12000);
                 var r2 = (d2.match(/https:\/\/[^"'\s<>]*r2\.cloudflarestorage\.com[^"'\s<>]+/) || [])[0];
                 if (r2) out.push(r2.replace(/&amp;/g, '&'));
+                var px = (d2.match(/https:\/\/pixel\.hubcloud\.[a-z]+\/\?id=[^"'\s<>]+/) || [])[0];
+                if (px) out.push(px);
                 if (!out.length) {
                     var pd = (d2.match(/https:\/\/pixeldrain\.(?:com|dev)\/u\/[A-Za-z0-9]+/) || [])[0];
                     if (pd) out.push(pd + '?download');
                 }
-            } else if (/r2\.cloudflarestorage\.com|pixeldrain/.test(dl)) {
+            } else if (/r2\.cloudflarestorage\.com|pixel\.hubcloud|pixeldrain/.test(dl)) {
                 out.push(dl);
             }
         } catch (_) {}

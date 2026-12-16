@@ -1,15 +1,15 @@
 {
   "packageName": "com.movies4u.skystream",
   "name": "Movies4u",
-  "version": 7,
-  "baseUrl": "https://new7.movies4u.garden",
+  "version": 8,
+  "baseUrl": "https://movies4u.fly",
   "domains": [
     {
-      "name": "Movies4u (new7.movies4u.garden)",
-      "url": "https://new7.movies4u.garden"
+      "name": "Movies4u (movies4u.fly)",
+      "url": "https://movies4u.fly"
     }
   ],
-  "description": "Bollywood, Hollywood, Hindi dubbed & South movies, web series, TV shows and K-dramas from Movies4u — multi-audio player plus HubCloud/GDFlix files",
+  "description": "Bollywood, Hollywood, Hindi dubbed & South movies, web series and TV shows from Movies4u (movies4u.fly) — direct G-Direct / HubCloud / GDFlix files via mdrive.sbs",
   "authors": [
     "TJ-Plugins"
   ],

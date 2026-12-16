@@ -339,29 +339,28 @@
 
     var SITE = (typeof manifest !== 'undefined' && manifest.baseUrl)
         ? String(manifest.baseUrl).replace(/\/+$/, '')
-        : 'https://new7.movies4u.garden';
+        : 'https://movies4u.fly';
     // TJ-Plugins' own domain map. The upstream phisher98 map went 404 in Dec 2026, which left the
     // plugin stuck on the retired new7.movies4u.garden (it now redirects to a search engine).
     var DOMAINS_JSON = '';   // upstream phisher98 map went 404 and TJ-Plugins has none yet - no live domain to switch to
     var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=Movies4u';
     var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new5.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
+    var GDFLIX_HOST = 'new11.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
 
     var ROWS = [
         { name: 'Latest Uploads',     slug: null },
-        { name: 'Bollywood Movies',   slug: 'bollywood-movies' },
-        { name: 'Hollywood Movies',   slug: 'hollywood-movies' },
-        { name: 'Hindi Dubbed',       slug: 'hindi-dubbed-movies' },
-        { name: 'South Hindi Movies', slug: 'south-hindi-movies' },
+        { name: 'Bollywood Movies',   slug: 'bollywood' },
+        { name: 'Hollywood Movies',   slug: 'hollywood' },
+        { name: 'Dual Audio',         slug: 'dual-audio' },
+        { name: 'Hindi Movies',       slug: 'hindi' },
+        { name: 'South Indian',       slug: 'south-indian' },
         { name: 'Web Series',         slug: 'web-series' },
-        { name: 'TV Shows',           slug: 'tv-shows' },
-        { name: 'K-Drama',            slug: 'k-drama' },
-        { name: 'Anime / Animation',  slug: 'anime' },
-        { name: 'Punjabi',            slug: 'punjabi' },
-        { name: 'Action',             slug: 'action' },
-        { name: 'Horror',             slug: 'horror' },
-        { name: 'Comedy',             slug: 'comedy' }
+        { name: 'TV Shows',           slug: 'tv-show' },
+        { name: 'K-Drama',            slug: 'korean' },
+        { name: 'Tamil',              slug: 'tamil' },
+        { name: 'Telugu',             slug: 'telugu' },
+        { name: 'Punjabi',            slug: 'punjabi' }
     ];
 
     // ───────────────── helpers ─────────────────
@@ -479,15 +478,15 @@
     // ───────── catalog ─────────
     function parseCards(html) {
         var out = [], seen = {};
-        var re = /<article[^>]*class="post"[^>]*>([\s\S]*?)<\/article>/g, m;
+        var re = /<article[^>]*class="[^"]*\b(?:entry-card|post)\b[^"]*"[^>]*>([\s\S]*?)<\/article>/gi, m;
         while ((m = re.exec(html))) {
             var a = m[1];
-            var href = (a.match(/<a href="([^"]+)"[^>]*class="post-thumbnail"/) || a.match(/<h2[^>]*>\s*<a href="([^"]+)"/) || [])[1];
+            var href = (a.match(/<h2[^>]*>\s*<a[^>]*href="([^"]+)"/) || a.match(/<a[^>]*class="[^"]*(?:post-thumbnail|ct-media-container)[^"]*"[^>]*href="([^"]+)"/) || a.match(/<a[^>]*href="([^"]+)"[^>]*class="post-thumbnail"/) || [])[1];
             if (!href || seen[href]) continue;
-            var title = (a.match(/aria-label="([^"]+)"/) || [])[1] || stripTags((a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/) || [])[1]);
+            var title = stripTags((a.match(/<h2[^>]*>([\s\S]*?)<\/h2>/) || [])[1]) || (a.match(/aria-label="([^"]+)"/) || [])[1];
             if (!title) continue;
             seen[href] = 1;
-            var img = (a.match(/<img[^>]+src="([^"]+)"/) || [])[1];
+            var img = (a.match(/<img[^>]+(?:data-src|src)="([^"]+)"/) || [])[1];
             var label = stripTags((a.match(/class="video-label">([\s\S]*?)<\/span>/) || [])[1]);
             out.push(cardItem(href, title, img, label));
         }
@@ -527,31 +526,12 @@
         }
     }
 
-    async function lookup(q) {
-        var body = '';
-        try { await sitePage('/'); } catch (_) {}   // settles the domain first
-        body = await getText(SITE + '/lookup.php?q=' + encodeURIComponent(q) + '&page=1&per_page=30', { 'Referer': SITE + '/search.html?q=' + encodeURIComponent(q), 'Accept': 'application/json' });
-        var j = JSON.parse(body || '{}');
-        return (j && j.hits) || [];
-    }
     async function search(query, cb) {
         try {
             var q = String(query || '').trim();
             if (!q) return cb({ success: true, data: [] });
-            var words = normWords(q);
-            // the search matches literally ("spider man" misses "Spider-Man"): try a few spellings
-            var variants = [q, words.join('-'), words.join('')].filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
-            var lists = await Promise.all(variants.map(function (v) { return lookup(v).catch(function () { return null; }); }));
-            if (lists.every(function (l) { return l === null; })) throw new Error('Movies4u moved off new1-new9.movies4u.garden to movies4u.fly with a different layout and mdrive.sbs links — this plugin needs a parser rewrite.');
-            var seen = {}, items = [];
-            lists.forEach(function (list) {
-                (list || []).forEach(function (h) {
-                    if (!h || !h.permalink || seen[h.permalink]) return;
-                    seen[h.permalink] = 1;
-                    items.push(cardItem(h.permalink, h.post_title || '', h.post_thumbnail, h.movie_quality));
-                });
-            });
-            cb({ success: true, data: items });
+            var html = await sitePage(SITE + '/?s=' + encodeURIComponent(q));
+            cb({ success: true, data: parseCards(html) });
         } catch (e) {
             cb({ success: false, errorCode: 'ERROR', message: String((e && e.message) || e) });
         }
@@ -559,6 +539,7 @@
 
     // ───────── post / links pages ─────────
     function hostKind(u) {
+        if (/fastdl\./i.test(u)) return 'f';
         if (/hubcloud\./i.test(u)) return 'h';
         if (/gdflix\.|gdlink\./i.test(u)) return 'g';
         if (/m4uplay\.|\/file\/[a-z0-9]{8,}$/i.test(u) && !/gdflix/i.test(u)) return 'w';
@@ -584,20 +565,24 @@
         var j = html.indexOf('class="download-links-div"');
         var a = [i, j].filter(function (x) { return x >= 0; }).sort(function (x, y) { return x - y; })[0];
         if (a === undefined) {
-            var k = html.search(/Download Links<\/span><\/h2>/i);
+            var k = html.search(/Download Links<\/span><\/h2>|entry-content|is-layout-flow/i);
+            if (k < 0) k = html.indexOf('SCREENSHOTS');
+            if (k < 0) k = html.indexOf('mdrive.');
             if (k < 0) return '';
-            a = k;
+            a = Math.max(0, k - 200);
         }
         var end = html.indexOf('Watch Full Trailer', a);
         if (end < 0) end = html.indexOf('class="join-tg"', a);
-        return html.slice(a, end > a ? end : a + 30000).replace(/<div class="warn-box">[\s\S]*?<\/button>/, '');
+        if (end < 0) end = html.indexOf('class="entry-tags"', a);
+        if (end < 0) end = html.indexOf('<footer', a);
+        return html.slice(a, end > a ? end : a + 40000).replace(/<div class="warn-box">[\s\S]*?<\/button>/, '');
     }
     // links page (m4ulinks.site/number/N): per heading (quality or episode) Hub-Cloud / GDFlix / player links
     async function linksPage(u) {
         var html = await withTimeout(getText(u, { 'Referer': SITE + '/' }), 15000);
-        var i = html.search(/class="entry-title"|<main/i);
+        var i = html.search(/id="content-single"|class="entry-title"|<main/i);
         var body = html.slice(i > 0 ? i : 0);
-        var end = body.search(/Join our Telegram Channel/i);
+        var end = body.search(/Join our Telegram Channel|<footer/i);
         if (end > 0) body = body.slice(0, end);
         return blocks(body).map(function (b) {
             return { head: b.head, files: b.links.map(function (l) { return [hostKind(l.url), l.url]; }).filter(function (f) { return f[0]; }) };
@@ -640,7 +625,7 @@
                     var k = hostKind(l.url);
                     if (k === 'w') { if (watch.indexOf(l.url) < 0) watch.push(l.url); return; }
                     if (k) { groups.push({ head: b.head, url: l.url, direct: k }); return; }
-                    if (/\/number\/\d+|m4ulinks\./i.test(l.url) && !/zip|batch|pack/i.test(l.text)) groups.push({ head: b.head, url: l.url });
+                    if (/\/number\/\d+|m4ulinks\.|mdrive\.[a-z]+\/mdisk\//i.test(l.url) && !/zip|batch|pack/i.test(l.text)) groups.push({ head: b.head, url: l.url });
                 });
             });
             var seriesHeads = groups.some(function (g) { return /Season|\/E\]|Episode|Ep\s*\d/i.test(g.head); });
@@ -748,6 +733,16 @@
     }
 
     // ───────── file hosts (shared with PikaHD / KatDrama) ─────────
+    async function resolveFastdl(pageUrl) {
+        var out = [];
+        try {
+            var html = await withTimeout(getText(pageUrl, { 'Referer': 'https://mdrive.sbs/' }), 12000);
+            var g = (html.match(/https:\/\/video-downloads\.googleusercontent\.com\/[^"'\s<>]+/) || [])[0];
+            if (g) out.push(g.replace(/&amp;/g, '&'));
+        } catch (_) {}
+        return out;
+    }
+
     async function resolveHubcloud(pageUrl) {
         var out = [];
         try {
@@ -887,6 +882,13 @@
                     return vidhide(f[2]).then(function (list) {
                         list.forEach(function (s, i) {
                             all.push(Object.assign({}, base, s, { rank: 0, q: 9999, source: 'Movies4u Player' + (i ? ' #' + (i + 1) : '') + multi }));
+                        });
+                    }, function () {});
+                }
+                if (f[1] === 'f') {
+                    return resolveFastdl(f[2]).then(function (links) {
+                        links.forEach(function (u, i) {
+                            all.push(Object.assign({}, base, { url: u, rank: 0.5 + i * 0.1, source: 'G-Direct • ' + label, headers: { 'User-Agent': UA } }));
                         });
                     }, function () {});
                 }

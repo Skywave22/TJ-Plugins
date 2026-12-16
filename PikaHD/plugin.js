@@ -353,7 +353,7 @@
     var PLACEHOLDER = 'https://placehold.co/400x600.png?text=PikaHD';
 
     var HUBCLOUD_HOST = 'hubcloud.ist';
-    var GDFLIX_HOST = 'new5.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
+    var GDFLIX_HOST = 'new11.gdflix.io';   // gdflix.dev always redirects to the live newN host (fallback below)
     var GD_KEY = 'acbe2066696a1d44345698deb3d9ebf9ae9bbdfd';
 
     // Working hosts: StreamTape, StreamWish, HubCloud, GDFlix (GDFlix kept as fallback for titles that only have GDFlix)
@@ -670,7 +670,7 @@
             var label = stripTags(m[3]);
             out.push({ kind: m[1], id: m[2], label: label });
         }
-        var re2 = /<a[^>]+href=["'](https?:\/\/(?:gdflix\.dev|gdlink\.dev|gd\.kmhd\.(?:eu|me)|new\d*\.gdflix\.io)\/file\/[A-Za-z0-9]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+        var re2 = /<a[^>]+href=["'](https?:\/\/(?:(?:new\d*\.)?gdflix\.[a-z]+|gdlink\.dev|gd\.kmhd\.(?:eu|me))\/file\/[A-Za-z0-9]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
         while ((m = re2.exec(contentHtml)) !== null) {
             var label2 = stripTags(m[2]);
             out.push({ kind: 'gdflix_direct', id: m[1], label: label2, url: m[1] });
@@ -724,7 +724,7 @@
                 var d2 = await withTimeout(getText(dl, { 'Referer': pageUrl }), 15000);
                 var r2 = (d2.match(/https:\/\/[^"'\s<>]*r2\.cloudflarestorage\.com[^"'\s<>]+/) || [])[0];
                 if (r2) out.push(r2.replace(/&amp;/g, '&'));
-                var px = (d2.match(/https:\/\/pixel\.hubcloud\.cx\/\?id=[^"'\s<>]+/) || [])[0];
+                var px = (d2.match(/https:\/\/pixel\.hubcloud\.[a-z]+\/\?id=[^"'\s<>]+/) || [])[0];
                 if (px) out.push(px);
                 if (!out.length) {
                     var pd = (d2.match(/https:\/\/pixeldrain\.(?:com|dev)\/u\/[A-Za-z0-9]+/) || [])[0];

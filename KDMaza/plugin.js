@@ -364,7 +364,7 @@
     //   gdflix.dev   -> 302 -> new4.gdflix.io
     //   new3.gdflix.io -> 302 -> new4.gdflix.io
     const HUBCLOUD_HOST = "hubcloud.ist";
-    const GDFLIX_HOST   = "new6.gdflix.io";
+    const GDFLIX_HOST   = "new11.gdflix.io";
     const HUB = "kdramasmaza.com.pk";
 
     const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
@@ -524,12 +524,14 @@
             if (/hubcloud\.php|gamerxyt/.test(dl)) {
                 const d2 = await getText(dl, { "Referer": pageUrl });
                 const r2 = (d2.match(/https:\/\/[^"'\s<>]*r2\.cloudflarestorage\.com[^"'\s<>]+/) || [])[0];
-                if (r2) out.push(r2);
+                if (r2) out.push(r2.replace(/&amp;/g, "&"));
+                const px = (d2.match(/https:\/\/pixel\.hubcloud\.[a-z]+\/\?id=[^"'\s<>]+/) || [])[0];
+                if (px) out.push(px);
                 if (!out.length) {
                     const pd = (d2.match(/https:\/\/pixeldrain\.(?:com|dev)\/u\/[A-Za-z0-9]+/) || [])[0];
                     if (pd) out.push(pd + "?download");
                 }
-            } else if (/r2\.cloudflarestorage\.com|pixeldrain/.test(dl)) {
+            } else if (/r2\.cloudflarestorage\.com|pixel\.hubcloud|pixeldrain/.test(dl)) {
                 out.push(dl);
             }
         } catch (e) {}
