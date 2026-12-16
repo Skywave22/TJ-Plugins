@@ -15,7 +15,7 @@
     //      (Range requests) never use the relay: the player has to reach the video directly.
     //   3. If nothing works, the user gets an error that says the site is blocked on their
     //      network and how to get around it, instead of "no results" or a raw error.
-    var __NG_MIRRORS = [];
+    var __NG_MIRRORS = ["https://bingr.st"];
     var __NG_RELAY = {"url": "", "key": "tj-relay-2026-skystream", "config": "https://raw.githubusercontent.com/Skywave22/TJ-Plugins/main/relay.json"};
     // group 0 = this site (manifest.baseUrl + manifest.domains + known mirrors); then shared APIs with official aliases
     var __NG = { get: __ngRawGet, post: __ngRawPost, groups: [[], ['https://api.themoviedb.org', 'https://api.tmdb.org']],
@@ -332,7 +332,7 @@
     //             the MovieBox CDN through DASH->HLS bridges), Edge, Nimbus, Citadel (Hindi/Tamil/English...),
     //             Flux, Pulse, Volt. All links are plain HLS that play without special headers.
 
-    const BASE = "https://bingr.one";
+    const BASE = "https://bingr.ac";
     const TMDB = "https://api.themoviedb.org/3";
     const IMG = "https://image.tmdb.org/t/p";
     const KEY = "439c478a771f35c05022f9feabcca01c"; // repo-wide public TMDB key

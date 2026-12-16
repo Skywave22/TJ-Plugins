@@ -1,12 +1,16 @@
 {
   "packageName": "com.net77.skystream",
   "name": "Net77",
-  "version": 7,
-  "baseUrl": "https://net77.cc",
+  "version": 8,
+  "baseUrl": "https://net11.cc",
   "domains": [
     {
-      "name": "net77.cc (primary)",
-      "url": "https://net77.cc"
+      "name": "net11.cc (primary)",
+      "url": "https://net11.cc"
+    },
+    {
+      "name": "net89.cc (app mirror)",
+      "url": "https://net89.cc"
     }
   ],
   "description": "Net77 (net77.cc, the original NetMirror) - Netflix, Prime Video and JioHotstar catalogs: Hollywood, Bollywood, Hindi dubbed, K-Drama, anime and more. 1080p / 720p / 480p HLS in every audio language the title has (Hindi, English, Tamil, Telugu, Korean, Japanese...) with English subtitles.",

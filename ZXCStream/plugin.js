@@ -629,7 +629,7 @@
     // ─── vidstuck.cc = zxcstream.com's "Main Server" (its own ad-free player) ───
     // zxcstream.com/watch/<type>/<id> embeds vidstuck.cc/embed/... Its player asks the
     // vidstuck backend two things per server:
-    //   POST /backend/boobs {id,type,server[,s,e], fuck: AES(JSON{id,media_type,path[,season,episode]})}  (was /backend/andromeda, meow; before that /backend/raider) -> { ts, token }
+    //   POST /backend/token {id,type,server[,s,e], tokenv2: AES(JSON{id,media_type,path[,season,episode]})}  (was /backend/boobs, fuck; /backend/andromeda, meow; /backend/raider) -> { ts, token, sessionId }
     //   GET  /backend/servers/<server>?id&type&server&ts&token&title&year&date[...]
     // Field names are obfuscated (map below, from their bundle) and every link comes back
     // CryptoJS-AES encrypted with a fixed passphrase. The backend wants a browser
@@ -649,10 +649,10 @@
     const VS_PASS = "7f4c9e2a81d63b05c4f7a9e8126d3b50e1a8c7f23d9465ab0c6e9f1d4a7b832c";
     // Field names as in vidstuck's player bundle (they get shorter by one character now and then).
     const F = {
-        id: "a7f39c821d604e5b9157b", type: "c1306d28147a35632e816b", path: "6b491e28392e7561a9384c",
-        s: "d8427b5c82f957c3613e85b", e: "91c6ea5d1f785c92346b713d", ts: "61d9a5274c8e3b2f8291e6",
-        token: "c492f7a183d0e36c538a716d", title: "5e28c9147a0de29f3674b392a1", year: "b731e6c94f87f8341c306e",
-        date: "e1649139e5814b3027", latest: "e95416ad739e5814b3027", imdb: "f35a814265e871c4933a725f"
+        id: "a8f31c9e72d64b05f341a3ecb310", type: "2b7e4683433503e19d234a337b548c610", path: "c8a35f719e20f134a3c6e73429d5310",
+        s: "3e8a51d347cf94a643e5f7293c410", e: "f1c74b3492a806831f5a729b640d", ts: "7c4e91b2d8f5360343ae671285f306",
+        token: "e2a76d4c91b343843506d9c523b8406", title: "9f3b72d1c6e8534032b9e43c6583f20", year: "b6d28f41a94c370e3c34a926b310",
+        date: "a4d82f61eb7d93af246c8154e720", latest: "59ad2f86034341a6e9d33435c728f410", imdb: "6d2f91ac534e7ba6334d1f82e3745c10"
     };
     const VS_LINK_PREFIX = "xArD_";
     const SV = {
@@ -882,11 +882,11 @@
         const body = {}; body[F.id] = String(p.id); body[F.type] = p.type; body[F.path] = path;
         const proof = { id: String(p.id), media_type: p.type, path: path };
         if (p.type === "tv") { proof.season = Number(p.s) || 1; proof.episode = Number(p.e) || 1; }
-        // vidstuck's player renamed the proof field meow → fuck when it moved to
-        // /backend/boobs (2026-12); the AES proof itself is unchanged.
-        body.fuck = vsEncrypt(JSON.stringify(proof));
+        // vidstuck's player moved /backend/boobs (fuck) -> /backend/token (tokenv2)
+        // and returns sessionId to echo on server/subtitle requests (2026-12).
+        body.tokenv2 = vsEncrypt(JSON.stringify(proof));
         if (p.type === "tv") { body[F.s] = Number(p.s) || 1; body[F.e] = Number(p.e) || 1; }
-        const r = await vsReq("POST", VS + "/backend/boobs", JSON.stringify(body));
+        const r = await vsReq("POST", VS + "/backend/token", JSON.stringify(body));
         if (!r || Number(r.status) >= 400 || !r.body) return null;
         let tk = null;
         try { tk = JSON.parse(r.body); } catch (_) {}
@@ -903,6 +903,7 @@
             const q = {};
             q[F.id] = String(p.id); q[F.path] = path; q[F.type] = p.type; q[F.ts] = String(tk.ts); q[F.token] = tk.token;
             q[F.title] = info.title; q[F.year] = info.year; q[F.date] = info.date;
+            if (tk.sessionId) q.sessionId = tk.sessionId;
             if (p.type === "tv") { q[F.s] = String(Number(p.s) || 1); q[F.e] = String(Number(p.e) || 1); if (info.latest) q[F.latest] = info.latest; }
             if (dub) { q.dubCode = dub; q.dubType = "0"; }
             if (info.imdb && endpoint !== "subtitle") q[F.imdb] = info.imdb;

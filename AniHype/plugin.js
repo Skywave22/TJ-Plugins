@@ -351,7 +351,7 @@
     const VIDRIFT = "https://embed.vidrift.net";
     const ANIMETV = "https://embed.animetvplus.site";
     const MIKAZA = "https://mikaza.buzz";
-    const KATANA_PAGES = ["https://bingr.one/watch/anime/{id}/{ep}", "https://embed.filmu.in/anime/{id}/{ep}/1"];
+    const KATANA_PAGES = ["https://bingr.ac/watch/anime/{id}/{ep}", "https://bingr.st/watch/anime/{id}/{ep}", "https://embed.filmu.in/anime/{id}/{ep}/1"];
 
     // ─────────────────────────── helpers ───────────────────────────
 

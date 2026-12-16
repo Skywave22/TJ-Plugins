@@ -1,8 +1,8 @@
 {
   "packageName": "com.netmirror.skystream",
   "name": "NetMirror",
-  "version": 14,
-  "baseUrl": "https://netmirror.center",
+  "version": 15,
+  "baseUrl": "https://netmirror.fast",
   "description": "NetMirror (netmirror.center) - Netflix-style catalog: Bollywood, Hollywood, Anime and Reality TV, heavy on Hindi content. Direct files per title/episode (up to 1080p) with English subtitles where available. Every link is checked before it is shown; working links come first.",
   "authors": [
     "TJ-Plugins"

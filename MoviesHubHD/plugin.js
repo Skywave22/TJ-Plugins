@@ -636,9 +636,9 @@
     }
 
     // ─── VidNest player API (behind the site's NontonGo server) ───
-    // GET https://new.vidnest.fun/<provider>/movie/<tmdb>  |  /<provider>/tv/<tmdb>/<s>/<e>
-    // -> {"encrypted":true,"data":"<base64 with a shuffled alphabet>"} -> provider JSON.
-    const VN_API = "https://new.vidnest.fun";
+    // GET https://promox.vidnest.fun/<provider>/movie/<tmdb>  |  /<provider>/tv/<tmdb>/<s>/<e>
+    // -> {"encrypted":true,"data":"<base64 with a shuffled alphabet>"} or v2 AES-GCM -> provider JSON.
+    const VN_API = "https://promox.vidnest.fun";
     const VN_ALPHA = "RB0fpH8ZEyVLkv7c2i6MAJ5u3IKFDxlS1NTsnGaqmXYdUrtzjwObCgQP94hoeW+/";
     const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     // the player's own HLS relays, used for providers that return relative /hls/... paths

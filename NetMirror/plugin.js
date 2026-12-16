@@ -356,12 +356,12 @@
 
     const API = "https://api2.imdb3.shop/api";
     const SEARCH = "https://api2.imdb4.shop/api/search2";
-    const PLAY = "https://bet.watch21.shop/play";
+    const PLAY = "https://bet.watch22.shop/play";
     // Dynamic base URL: the app injects the domain the user picked in the
     // plugin's settings gear (mirrors), so never hardcode the primary host.
     const SITE = (typeof manifest !== "undefined" && manifest.baseUrl)
         ? String(manifest.baseUrl).replace(/\/+$/, "")
-        : "https://netmirror.center";
+        : "https://netmirror.fast";
     const KEY = "net###@@sss";
 
     const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
@@ -703,24 +703,24 @@
     // All play-page mirrors (the app's "Server 1..6"): same backends, try
     // in order until one yields streams — pure failover for dead/geo'd hosts.
     const MIRRORS = [
-        { host: PLAY,                       php: null },            // bet.watch21.shop/play
-        { host: "https://play.watch21.shop/play", php: null },
+        { host: PLAY,                              php: null },            // bet.watch22.shop/play
+        { host: "https://play3.watch21.shop/play", php: null },
+        { host: "https://dv.watch22.shop/play",    php: "watchbox2.php" }, // alt script name
         { host: "https://limit.watch22.shop/play", php: null },
-        { host: "https://bet.watch22.shop/play",   php: null },
-        { host: "https://spedostream2.shop/play",  php: null },
-        { host: "https://dv.watch22.shop/play",    php: "watchbox2.php" }  // alt script name
+        { host: "https://bet.watch21.shop/play",   php: null },
+        { host: "https://spedostream2.shop/play",  php: null }
     ];
 
     async function fetchPlayerPage(playUrl) {
         for (let i = 0; i < MIRRORS.length; i++) {
             const m = MIRRORS[i];
-            let u = playUrl;
+            let u = playUrl.replace(PLAY, m.host);
             if (m.php) u = u.replace(/\/[a-z0-9]+\.php\?/i, "/" + m.php + "?");
             try {
                 const r = await withTimeout(http_get(u, {
                     "User-Agent": UA,
                     "Referer": SITE + "/"
-                }), 15000);
+                }), 10000);
                 const html = (r && r.body) || "";
                 if (html.length > 2000 && !/Not Found\. or Unauthorised/i.test(html.slice(0, 400))) {
                     const parsed = parsePlayerPage(html);

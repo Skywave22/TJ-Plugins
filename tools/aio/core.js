@@ -102,7 +102,7 @@ function parseTitle(raw) {
     else if ((m = t.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/i))) sh = +m[1];
     else if ((m = t.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+season\b/i))) sh = ORD[m[1].toLowerCase()];
     if ((m = t.match(/[(\[]\s*((?:19|20)\d{2})\s*[)\]]/))) year = +m[1];
-    else if ((m = t.match(/\s((?:19|20)\d{2})\b(?!\s*[-–:])/)) && m.index > 2) year = +m[1];
+    else if ((m = t.match(/\s((?:19|20)\d{2})\b(?!\s*:|\s*[-–]\s*\d)/)) && m.index > 2) year = +m[1];
     var c = t;
     c = c.split(/\s[|•]\s|\s–\s(?=(?:episode|anime|korean|chinese|turkish|japanese|all\s|complete|movie|season)\b)/i)[0];
     c = c.replace(/\s+aka\s+.*$/i, '');

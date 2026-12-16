@@ -520,7 +520,7 @@
                 if (items.length) data[row.name] = items;
             });
             if (!Object.keys(data).length) return cb({ success: false, errorCode: 'UNAVAILABLE',
-                message: 'Movies4u is offline: every mirror (new1-new9.movies4u.garden) now redirects to a search engine and movies4u.build is an unrelated page. The site has no working domain, so nothing can be fetched until it comes back.' });
+                message: 'Movies4u moved off new1-new9.movies4u.garden: the new site (movies4u.fly) uses a different layout and mdrive.sbs download pages (fastdl.beer / filepress.lat / vegadrive.me / vcloud.my) instead of /lookup.php and HubCloud. This plugin needs a parser rewrite to support it.' });
             cb({ success: true, data: data });
         } catch (e) {
             cb({ success: false, errorCode: 'ERROR', message: String((e && e.message) || e) });
@@ -542,7 +542,7 @@
             // the search matches literally ("spider man" misses "Spider-Man"): try a few spellings
             var variants = [q, words.join('-'), words.join('')].filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
             var lists = await Promise.all(variants.map(function (v) { return lookup(v).catch(function () { return null; }); }));
-            if (lists.every(function (l) { return l === null; })) throw new Error('Movies4u is offline: every mirror redirects to a search engine (the site has no working domain right now).');
+            if (lists.every(function (l) { return l === null; })) throw new Error('Movies4u moved off new1-new9.movies4u.garden to movies4u.fly with a different layout and mdrive.sbs links — this plugin needs a parser rewrite.');
             var seen = {}, items = [];
             lists.forEach(function (list) {
                 (list || []).forEach(function (h) {

@@ -350,11 +350,11 @@
     // ═══════════════════════════════════════════════════════════
 
     const SITE = (typeof manifest !== "undefined" && manifest && manifest.baseUrl)
-        ? String(manifest.baseUrl).replace(/\/+$/, "") : "https://net77.cc";
-    const APP = "https://net52.cc";
+        ? String(manifest.baseUrl).replace(/\/+$/, "") : "https://net11.cc";
+    let APP = "https://net89.cc";
     const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
     const APP_UA = "Mozilla/5.0 (Linux; Android 13; Pixel 5 Build/TQ3A.230901.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/144.0.7559.132 Safari/537.36 /OS.Gatu v3.0";
-    const PLAY_REFERER = APP + "/";
+    let PLAY_REFERER = APP + "/";
     const MASTER_LINK = typeof manifest !== "undefined" && !!(manifest && manifest.masterLink);
     const PROMO_ID = "220884";
 
@@ -427,7 +427,7 @@
         return SESSION_P;
     }
     async function openSession() {
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 3; i++) {
             try {
                 const res = await withTimeout(Promise.resolve(http_post(APP + "/verify.php", {
                     "User-Agent": UA,
@@ -436,11 +436,18 @@
                     "Origin": APP,
                     "Referer": APP + "/verify2"
                 }, "g-recaptcha-response=" + encodeURIComponent(uuid()))), 15000);
+                // Follow domain rotation redirects (e.g. net52.cc -> net89.cc) since POST 301 is not followed automatically.
+                const st = Number((res && (res.status || res.statusCode)) || 0);
+                const loc = res && res.headers ? String(res.headers.location || res.headers.Location || "") : "";
+                if (st >= 300 && st < 400 && /^https:\/\/net\d+\.cc\//i.test(loc)) {
+                    const m = loc.match(/^(https:\/\/net\d+\.cc)/i);
+                    if (m && m[1] !== APP) { APP = m[1]; PLAY_REFERER = APP + "/"; continue; }
+                }
                 const h = setCookieValue(res && res.headers);
                 if (h && (h.indexOf("%3A%3A") > 0 || h.indexOf("::") > 0)) { SESSION = { h: h, t: Date.now() }; return SESSION; }
             } catch (_) {}
         }
-        throw new Error("Could not open a NetMirror session (net52.cc/verify.php gave no cookie). The site may be down - try again in a minute.");
+        throw new Error("Could not open a NetMirror session (" + APP.replace(/^https?:\/\//, "") + "/verify.php gave no cookie). The site may be down - try again in a minute.");
     }
     // ── verified app session (Netflix, Prime Video, JioHotstar) ──
     // Since Nov 2026 NetMirror only plays for a session that went through the app's

@@ -1,8 +1,8 @@
 {
   "packageName": "com.movies321uk.skystream",
   "name": "321Movies UK",
-  "version": 9,
-  "baseUrl": "https://321movies.xyz",
+  "version": 10,
+  "baseUrl": "https://321movies.pro",
   "description": "321Movies UK — movies & TV series from 321movies.xyz (the new home of 321movies.co.uk; TMDB catalog). Real HLS sources from the site's own player (Cascade, StreamAggregator, Surge, Movy…), each probed before it is offered; Hindi audio first.",
   "authors": [
     "TJ-Plugins"

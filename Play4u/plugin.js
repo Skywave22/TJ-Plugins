@@ -435,6 +435,9 @@
                     : (html.match(/__PA_PLAY__\s*=\s*(\{[\s\S]*?\});\s*window\./) || [])[1];
                 var re = /"(?:hls|m3u8_url|video_url)"\s*:\s*"(pa!~[^"]+)"/g, mm;
                 while ((mm = re.exec(String(blob || '')))) hs.push(mm[1]);
+                if (!hs.length && /"k"\s*:\s*\{\s*"v"\s*:\s*2\b/.test(html)) {
+                    return cb({ success: false, errorCode: 'NO_STREAMS', message: 'Play4u now encrypts its stream URLs with a client-side challenge (k.v=2) that this plugin cannot unlock yet. Open Play4u in a browser for this title.' });
+                }
             }
             if (!hs.length) return cb({ success: false, errorCode: 'NO_STREAMS', message: 'Play4u has not uploaded a file for this title yet — check back later.' });
 

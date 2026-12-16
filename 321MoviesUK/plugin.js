@@ -359,7 +359,7 @@
     var MAX_STREAMS = 16;
 
     function site() {
-        var b = (typeof manifest !== "undefined" && manifest.baseUrl) ? manifest.baseUrl : "https://321movies.xyz";
+        var b = (typeof manifest !== "undefined" && manifest.baseUrl) ? manifest.baseUrl : "https://321movies.pro";
         return String(b).replace(/\/+$/, "");
     }
     function hdr(extra) {
